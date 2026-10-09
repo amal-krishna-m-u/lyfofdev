@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="t1">
+  <title id="t1">Trade flow: client request through idempotency claim into one atomic Redis Lua script, then response cache and dirty sets</title>
+  <rect width="800" height="420" fill="#fdf9f3"/>
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7a6350"/>
+    </marker>
+  </defs>
+  <g font-family="Inter, system-ui, sans-serif" font-size="15" fill="#2a1f17">
+    <rect x="30" y="170" width="140" height="80" rx="14" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="100" y="205" text-anchor="middle">Client</text>
+    <text x="100" y="228" text-anchor="middle" font-size="12" fill="#7a6350">retries on 4G</text>
+
+    <line x1="170" y1="210" x2="210" y2="210" stroke="#7a6350" stroke-width="2" marker-end="url(#a1)"/>
+
+    <rect x="210" y="170" width="150" height="80" rx="14" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="285" y="205" text-anchor="middle">SET NX</text>
+    <text x="285" y="228" text-anchor="middle" font-size="12" fill="#7a6350">idempotency claim</text>
+
+    <line x1="360" y1="210" x2="400" y2="210" stroke="#7a6350" stroke-width="2" marker-end="url(#a1)"/>
+
+    <rect x="400" y="110" width="370" height="200" rx="18" fill="#c9602e"/>
+    <text x="585" y="150" text-anchor="middle" fill="#fdf9f3" font-size="17" font-weight="600">One atomic Lua script</text>
+    <text x="585" y="184" text-anchor="middle" fill="#fdf9f3" font-size="14">validate · price · debit</text>
+    <text x="585" y="208" text-anchor="middle" fill="#fdf9f3" font-size="14">position · leaderboard delta</text>
+    <text x="585" y="248" text-anchor="middle" fill="#fdf9f3" font-size="13" opacity="0.85">no lock: Redis runs it single-threaded</text>
+
+    <line x1="585" y1="310" x2="585" y2="350" stroke="#7a6350" stroke-width="2" marker-end="url(#a1)"/>
+    <rect x="400" y="352" width="180" height="48" rx="12" fill="#7a8c6a"/>
+    <text x="490" y="382" text-anchor="middle" fill="#fdf9f3" font-size="14">PUBLISH price tick</text>
+
+    <rect x="600" y="352" width="170" height="48" rx="12" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="685" y="382" text-anchor="middle" font-size="14">dirty sets → flusher</text>
+
+    <line x1="210" y1="90" x2="285" y2="90" stroke="none"/>
+    <path d="M285 170 L285 70 L120 70 L120 170" fill="none" stroke="#b5a593" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a1)"/>
+    <text x="200" y="60" text-anchor="middle" font-size="13" fill="#7a6350">duplicate → cached response, replayed: true</text>
+  </g>
+</svg>

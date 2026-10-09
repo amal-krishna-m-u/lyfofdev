@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="t3">
+  <title id="t3">Write-behind: writers SADD to a live set, the flusher RENAMEs it to a snapshot, drains to Postgres, and orphan snapshots are merged back on restart</title>
+  <rect width="800" height="420" fill="#fdf9f3"/>
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7a6350"/>
+    </marker>
+  </defs>
+  <g font-family="Inter, system-ui, sans-serif" font-size="15" fill="#2a1f17">
+    <rect x="30" y="60" width="160" height="70" rx="14" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="110" y="92" text-anchor="middle">Trades</text>
+    <text x="110" y="114" text-anchor="middle" font-size="12" fill="#7a6350">SADD dirty:*</text>
+
+    <line x1="110" y1="130" x2="110" y2="170" stroke="#7a6350" stroke-width="2" marker-end="url(#a3)"/>
+
+    <rect x="30" y="172" width="160" height="70" rx="14" fill="#c9602e"/>
+    <text x="110" y="204" text-anchor="middle" fill="#fdf9f3" font-weight="600">live set</text>
+    <text x="110" y="226" text-anchor="middle" fill="#fdf9f3" font-size="12">new writes land here</text>
+
+    <line x1="190" y1="207" x2="260" y2="207" stroke="#7a6350" stroke-width="2" marker-end="url(#a3)"/>
+    <text x="225" y="196" text-anchor="middle" font-size="12" fill="#7a6350">RENAME</text>
+
+    <rect x="260" y="172" width="180" height="70" rx="14" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="350" y="204" text-anchor="middle">snapshot:flushing:ts</text>
+    <text x="350" y="226" text-anchor="middle" font-size="12" fill="#7a6350">atomic, never blocks writers</text>
+
+    <line x1="440" y1="207" x2="500" y2="207" stroke="#7a6350" stroke-width="2" marker-end="url(#a3)"/>
+
+    <rect x="500" y="172" width="150" height="70" rx="14" fill="#7a8c6a"/>
+    <text x="575" y="204" text-anchor="middle" fill="#fdf9f3">flusher</text>
+    <text x="575" y="226" text-anchor="middle" fill="#fdf9f3" font-size="12">every 100 ms</text>
+
+    <line x1="650" y1="207" x2="700" y2="207" stroke="#7a6350" stroke-width="2" marker-end="url(#a3)"/>
+
+    <rect x="700" y="172" width="90" height="70" rx="14" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="745" y="204" text-anchor="middle">Postgres</text>
+    <text x="745" y="226" text-anchor="middle" font-size="12" fill="#7a6350">truth</text>
+
+    <path d="M350 172 L350 120 L575 120 L575 172" fill="none" stroke="#b5a593" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a3)"/>
+    <text x="462" y="110" text-anchor="middle" font-size="12" fill="#7a6350">on failure or restart: SUNIONSTORE back into live</text>
+
+    <text x="30" y="330" font-size="14" fill="#2a1f17">The dirty set is a pointer, not data.</text>
+    <text x="30" y="354" font-size="13" fill="#7a6350">The value lives in Redis until Postgres confirms the copy.</text>
+  </g>
+</svg>

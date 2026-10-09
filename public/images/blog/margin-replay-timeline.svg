@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="t4">
+  <title id="t4">Timeline: position opened at 55, connection drops, price gaps to 31 at a goal, margin breach tick replayed on reconnect and liquidated at breach price</title>
+  <rect width="800" height="420" fill="#fdf9f3"/>
+  <g font-family="Inter, system-ui, sans-serif" font-size="14" fill="#2a1f17">
+    <line x1="60" y1="230" x2="740" y2="230" stroke="#b5a593" stroke-width="3"/>
+
+    <rect x="60" y="232" width="250" height="0" fill="none"/>
+    <rect x="60" y="222" width="260" height="16" rx="8" fill="#7a8c6a" opacity="0.35"/>
+    <text x="190" y="206" text-anchor="middle" font-size="13" fill="#7a6350">offline window (8 min)</text>
+
+    <circle cx="60" cy="230" r="8" fill="#2a1f17"/>
+    <text x="60" y="262" text-anchor="middle">last_seen</text>
+    <text x="60" y="280" text-anchor="middle" font-size="12" fill="#7a6350">price 55</text>
+
+    <circle cx="380" cy="230" r="8" fill="#c9602e"/>
+    <text x="380" y="262" text-anchor="middle">goal scored</text>
+    <text x="380" y="280" text-anchor="middle" font-size="12" fill="#7a6350">price gaps to 31</text>
+
+    <circle cx="470" cy="230" r="8" fill="#c9602e"/>
+    <text x="470" y="262" text-anchor="middle" font-size="13">breach tick</text>
+    <text x="470" y="280" text-anchor="middle" font-size="12" fill="#7a6350">margin crosses 50%</text>
+
+    <circle cx="740" cy="230" r="8" fill="#2a1f17"/>
+    <text x="740" y="262" text-anchor="middle">reconnect</text>
+    <text x="740" y="280" text-anchor="middle" font-size="12" fill="#7a6350">replay in ~1 s</text>
+
+    <path d="M470 200 L470 120" stroke="#7a6350" stroke-width="2"/>
+    <rect x="300" y="60" width="340" height="60" rx="14" fill="#c9602e"/>
+    <text x="470" y="90" text-anchor="middle" fill="#fdf9f3" font-weight="600">Liquidate at breach price</text>
+    <text x="470" y="110" text-anchor="middle" fill="#fdf9f3" font-size="12">not the price on reconnect</text>
+
+    <text x="30" y="350" font-size="13" fill="#7a6350">Same pure cascade function runs live and in replay, so both produce identical decisions.</text>
+  </g>
+</svg>

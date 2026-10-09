@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="t2">
+  <title id="t2">Fan-out: broadcast splits to 16 workers, each owning a stable set of connections; wire budget about 95 bytes per tick</title>
+  <rect width="800" height="420" fill="#fdf9f3"/>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7a6350"/>
+    </marker>
+  </defs>
+  <g font-family="Inter, system-ui, sans-serif" font-size="15" fill="#2a1f17">
+    <rect x="30" y="160" width="160" height="90" rx="14" fill="#c9602e"/>
+    <text x="110" y="200" text-anchor="middle" fill="#fdf9f3" font-weight="600">Price tick</text>
+    <text x="110" y="226" text-anchor="middle" fill="#fdf9f3" font-size="13">~21 B msgpack</text>
+
+    <line x1="190" y1="205" x2="240" y2="205" stroke="#7a6350" stroke-width="2" marker-end="url(#a2)"/>
+
+    <rect x="240" y="150" width="150" height="110" rx="14" fill="#faf2e6" stroke="#b5a593"/>
+    <text x="315" y="190" text-anchor="middle">Broadcast</text>
+    <text x="315" y="214" text-anchor="middle" font-size="12" fill="#7a6350">drop, never block</text>
+
+    <g stroke="#b5a593" stroke-width="1.5" fill="none">
+      <path d="M390 205 C 430 205, 430 90, 480 90" marker-end="url(#a2)"/>
+      <path d="M390 205 L480 170" marker-end="url(#a2)"/>
+      <path d="M390 205 L480 250" marker-end="url(#a2)"/>
+      <path d="M390 205 C 430 205, 430 330, 480 330" marker-end="url(#a2)"/>
+    </g>
+
+    <g>
+      <rect x="480" y="66" width="170" height="48" rx="10" fill="#faf2e6" stroke="#b5a593"/>
+      <text x="565" y="95" text-anchor="middle" font-size="14">worker 1 · conn set</text>
+      <rect x="480" y="146" width="170" height="48" rx="10" fill="#faf2e6" stroke="#b5a593"/>
+      <text x="565" y="175" text-anchor="middle" font-size="14">worker 2 · conn set</text>
+      <rect x="480" y="226" width="170" height="48" rx="10" fill="#faf2e6" stroke="#b5a593"/>
+      <text x="565" y="255" text-anchor="middle" font-size="14">worker 3 · conn set</text>
+      <rect x="480" y="306" width="170" height="48" rx="10" fill="#faf2e6" stroke="#b5a593"/>
+      <text x="565" y="335" text-anchor="middle" font-size="14">worker 16 · conn set</text>
+    </g>
+
+    <line x1="650" y1="90" x2="700" y2="90" stroke="#7a6350" stroke-width="2" marker-end="url(#a2)"/>
+    <line x1="650" y1="170" x2="700" y2="170" stroke="#7a6350" stroke-width="2" marker-end="url(#a2)"/>
+    <line x1="650" y1="250" x2="700" y2="250" stroke="#7a6350" stroke-width="2" marker-end="url(#a2)"/>
+    <line x1="650" y1="330" x2="700" y2="330" stroke="#7a6350" stroke-width="2" marker-end="url(#a2)"/>
+    <rect x="700" y="60" width="80" height="300" rx="14" fill="#7a8c6a"/>
+    <text x="740" y="200" text-anchor="middle" fill="#fdf9f3" font-size="14" transform="rotate(-90 740 210)">5K clients</text>
+
+    <text x="30" y="395" font-size="13" fill="#7a6350">Each connection is pinned to one worker at AddConn, so no two goroutines ever write one socket.</text>
+  </g>
+</svg>

@@ -1,0 +1,132 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { linkedinPosts } from "@/data/linkedin";
+import { articles } from "@/data/linkedin";
+
+const posts = (await getCollection("writing", (p) => !p.data.draft)).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+);
+
+const dateFmt = new Intl.DateTimeFormat("en", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
+---
+
+<BaseLayout
+  title="Writing"
+  description="Essays, notes, and deep-dives on engineering and building things."
+>
+  <section class="wrap pt-20 pb-10">
+    <p class="eyebrow mb-6">Writing</p>
+    <h1 class="font-display text-5xl sm:text-6xl text-ink-900 leading-[1.05]">
+      Thinking out loud.
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg text-ink-700">
+      Essays and notes on engineering, systems, and the things I'm building.
+      Also where I collect long-form LinkedIn posts and articles published
+      elsewhere.
+    </p>
+  </section>
+
+  <!-- Posts -->
+  <section class="wrap py-10">
+    <h2 class="font-display text-3xl mb-6">Posts</h2>
+    <ul class="divide-y divide-ink-300/20 border-y border-ink-300/20">
+      {
+        posts.map((p) => (
+          <li>
+            <a
+              href={`/writing/${p.slug}/`}
+              class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 py-6 no-underline hover:bg-cream-100/50 px-2 -mx-2 rounded-lg transition-colors"
+            >
+              {p.data.coverImage && (
+                <img
+                  src={p.data.coverImage}
+                  alt=""
+                  loading="lazy"
+                  class="aspect-video w-full shrink-0 rounded-lg border border-ink-300/30 bg-cream-100 object-cover sm:aspect-video sm:w-48"
+                />
+              )}
+              <div class="flex-1">
+                <h3 class="font-display text-2xl text-ink-900">
+                  {p.data.title}
+                </h3>
+                <p class="text-ink-500 mt-1">{p.data.description}</p>
+                {p.data.tags.length > 0 && (
+                  <div class="mt-3 flex flex-wrap gap-1.5">
+                    {p.data.tags.map((t) => (
+                      <span class="tag">{t}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <time
+                class="text-sm text-ink-500 whitespace-nowrap"
+                datetime={p.data.publishedAt.toISOString()}
+              >
+                {dateFmt.format(p.data.publishedAt)}
+              </time>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- LinkedIn -->
+  {
+    linkedinPosts.length > 0 && (
+      <section class="wrap py-12 border-t border-ink-300/20">
+        <h2 class="font-display text-3xl mb-6">Featured LinkedIn posts</h2>
+        <div class="grid gap-5 md:grid-cols-2">
+          {linkedinPosts.map((p) => (
+            <a
+              href={p.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              class="card no-underline block"
+            >
+              <p class="eyebrow mb-2">LinkedIn · {p.publishedAt}</p>
+              <h3 class="font-display text-lg text-ink-900">{p.title}</h3>
+              <p class="text-sm text-ink-700 mt-2">{p.excerpt}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- External articles -->
+  {
+    articles.length > 0 && (
+      <section class="wrap py-12 border-t border-ink-300/20">
+        <h2 class="font-display text-3xl mb-6">Elsewhere</h2>
+        <ul class="divide-y divide-ink-300/20 border-y border-ink-300/20">
+          {articles.map((a) => (
+            <li class="py-5">
+              <div class="flex items-baseline justify-between gap-4 flex-wrap">
+                <a
+                  href={a.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  class="font-display text-lg text-ink-900 no-underline hover:text-terracotta-600"
+                >
+                  {a.title}
+                </a>
+                <span class="text-sm text-ink-500">
+                  {a.publication} · {a.publishedAt}
+                </span>
+              </div>
+              {a.excerpt && (
+                <p class="text-sm text-ink-700 mt-1">{a.excerpt}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

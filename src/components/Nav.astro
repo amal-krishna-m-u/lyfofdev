@@ -1,0 +1,68 @@
+---
+const { pathname } = Astro.url;
+
+const links = [
+  { href: "/", label: "Home" },
+  { href: "/work", label: "Work" },
+  { href: "/projects", label: "Projects" },
+  { href: "/writing", label: "Writing" },
+  { href: "/about", label: "About" },
+];
+
+const isActive = (href: string) =>
+  href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+const linkClass = (href: string) =>
+  [
+    "block no-underline rounded-full px-3 py-2 transition-colors",
+    isActive(href)
+      ? "text-terracotta-600 bg-terracotta-500/10"
+      : "text-ink-700 hover:text-terracotta-600 hover:bg-cream-100",
+  ].join(" ");
+---
+
+<header class="sticky top-0 z-50 border-b border-ink-300/20 bg-cream-50/90 backdrop-blur">
+  <div class="wrap flex h-16 items-center justify-between">
+    <a
+      href="/"
+      class="font-display text-lg text-ink-900 no-underline hover:text-terracotta-600 transition-colors"
+      aria-label="Back to the homepage"
+    >
+      <span class="font-semibold">Amal</span><span class="text-ink-500">.</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden md:block">
+      <ul class="flex items-center gap-1 text-sm">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} aria-current={isActive(l.href) ? "page" : undefined} class={linkClass(l.href)}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <details class="group relative md:hidden">
+      <summary
+        class="flex cursor-pointer list-none items-center gap-2 rounded-full border border-ink-300/50 px-4 py-2 text-sm text-ink-900 [&::-webkit-details-marker]:hidden"
+      >
+        Menu
+        <span aria-hidden="true" class="text-ink-500 transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <ul class="absolute right-0 mt-3 w-48 rounded-2xl border border-ink-300/30 bg-cream-50 p-2 shadow-sm text-sm">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} aria-current={isActive(l.href) ? "page" : undefined} class={linkClass(l.href)}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+  </div>
+</header>

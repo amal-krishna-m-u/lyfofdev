@@ -1,0 +1,27 @@
+---
+interface Props {
+  src?: string;
+  alt: string;
+  label?: string;
+  class?: string;
+}
+
+const { src, alt, label = "Screenshot coming soon", class: className = "" } = Astro.props;
+---
+
+<div
+  class:list={[
+    "relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-ink-300/30 bg-cream-100",
+    className,
+  ]}
+>
+  {
+    src ? (
+      <img src={src} alt={alt} loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
+    ) : (
+      <div class="absolute inset-0 flex items-center justify-center p-6 text-center">
+        <p class="font-mono text-xs uppercase tracking-widest text-ink-500">{label}</p>
+      </div>
+    )
+  }
+</div>

@@ -1,0 +1,106 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SITE } from "@/consts";
+
+const skillGroups = [
+  {
+    label: "Languages & Frameworks",
+    items: ["Python", "Go", "TypeScript", "Node.js", "C# / .NET Core", "React", "Flutter"],
+  },
+  {
+    label: "Cloud & Data",
+    items: ["Azure Functions", "Databricks", "PostgreSQL", "Redis", "Azure SQL", "Docker", "GitHub Actions"],
+  },
+  {
+    label: "AI & Tools",
+    items: ["LangChain", "LangGraph", "OpenAI Agents SDK", "RAG Pipelines", "MCP Servers", "PyTest", "Azure DevOps"],
+  },
+];
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${SITE.author} — background, skills, and what I'm up to.`}
+>
+  <section class="wrap pt-20 pb-10">
+    <p class="eyebrow mb-6">About</p>
+    <h1 class="font-display text-5xl sm:text-6xl text-ink-900 leading-[1.05]">
+      Hey, I'm Amal.
+    </h1>
+  </section>
+
+  <!-- Bio + photo -->
+  <section class="wrap pb-10">
+    <div class="flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
+      <div class="flex-1 space-y-6 text-lg text-ink-700 leading-relaxed">
+        <p>
+          I like building things that work under real load — trading platforms,
+          AI pipelines, multi-tenant SaaS — and then writing about how they work.
+          I'm based in Bengaluru and currently consulting independently through
+          <a href="https://xpar.in">xpar.in</a>.
+        </p>
+
+        <p>
+          Before going independent, I spent 2.2 years at
+          <strong class="text-ink-900">EY</strong> in Kochi, where I was promoted
+          from Associate 1 to Associate 2 and awarded
+          <em>"Captain Extraordinary"</em> for driving technical execution.
+          I deployed production RAG pipelines with LangChain and Azure AI Search,
+          built LLM-as-a-judge evaluation frameworks, and shipped backend
+          microservices for a global enterprise portal.
+        </p>
+
+        <p>
+          On my own time, I built
+          <a href="/projects/ftl/">FTL</a> — a live football
+          trading platform that handled 50K concurrent users during the FIFA
+          World Cup 2026, running on Go, Redis, and a $200/month Azure budget.
+          I extracted four of its core systems as
+          <a href="/projects">open-source libraries</a>.
+        </p>
+      </div>
+
+      <img
+        src="/me.jpeg"
+        alt="Amal Krishna"
+        class="w-full max-w-xs lg:w-72 rounded-2xl border border-ink-300/30 object-cover aspect-square"
+        loading="eager"
+      />
+    </div>
+  </section>
+
+  <!-- Skills — grouped by category -->
+  <section class="wrap py-10 border-t border-ink-300/20">
+    <p class="eyebrow mb-6">What I work with</p>
+    <div class="grid gap-3 sm:grid-cols-3">
+      {skillGroups.map((group) => (
+        <div class="bento-cell">
+          <p class="text-sm font-medium text-ink-900 mb-3">{group.label}</p>
+          <div class="flex flex-wrap gap-2">
+            {group.items.map((item) => (
+              <span class="tag">{item}</span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- What I'm looking for -->
+  <section class="wrap py-10 border-t border-ink-300/20">
+    <p class="eyebrow mb-4">What I'm looking for</p>
+    <p class="text-lg text-ink-700 leading-relaxed max-w-2xl">
+      A team that moves fast, writes decent code, and lets engineers own
+      problems end-to-end. I'm strongest on backend and AI infrastructure.
+      Full-time or contract — if you've got something to build,{" "}
+      <a href={`mailto:${SITE.email}`}>let's talk</a>.
+    </p>
+  </section>
+
+  <!-- Education -->
+  <section class="wrap pb-16">
+    <p class="text-sm text-ink-500">
+      B.Tech Information Technology, CUSAT (9.13 / 10 CGPA) · Microsoft Azure Fundamentals (AZ-900)
+    </p>
+  </section>
+</BaseLayout>
