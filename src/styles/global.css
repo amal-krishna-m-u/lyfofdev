@@ -117,7 +117,10 @@
 @layer components {
   .wrap {
     @apply mx-auto px-4 sm:px-6 lg:px-8;
+    width: 100%;
     max-width: 1440px;
+    min-width: 0;
+    overflow-x: clip;
   }
 
   .wrap-narrow {
@@ -195,6 +198,11 @@
 
   .filter-chip {
     @apply tag cursor-pointer bg-transparent no-underline transition-colors;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    padding-block: 0.25rem;
+    touch-action: manipulation;
   }
 
   .filter-chip:hover {
@@ -205,20 +213,174 @@
     @apply border-terracotta-500 bg-terracotta-500/10 text-terracotta-600;
   }
 
+  .filter-bar {
+    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60 backdrop-blur-sm;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+  }
+
+  @media (min-width: 640px) {
+    .filter-bar {
+      padding: 0.65rem 0.9rem;
+    }
+  }
+
+  .filter-bar-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+    width: 100%;
+    min-height: 2.5rem;
+  }
+
+  .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    margin-left: auto;
+    min-height: 2.5rem;
+    flex: 0 0 auto;
+    max-width: 100%;
+    padding: 0.35rem 0.45rem 0.35rem 0.6rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: rgb(var(--ink-700));
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .filter-toggle:hover,
+  .filter-toggle[aria-expanded="true"] {
+    color: rgb(var(--ink-900));
+    background: rgb(var(--cream-100) / 0.7);
+  }
+
+  .filter-toggle.has-filters {
+    color: rgb(var(--terracotta-600));
+  }
+
+  .filter-toggle > span:first-child {
+    flex-shrink: 0;
+  }
+
+  .filter-toggle.has-filters::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background: rgb(var(--terracotta-500));
+    flex-shrink: 0;
+  }
+
+  .filter-toggle-summary {
+    display: none;
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: rgb(var(--terracotta-600));
+  }
+
+  @media (min-width: 640px) {
+    .filter-toggle-summary:not([hidden]) {
+      display: inline;
+    }
+  }
+
+  .filter-chevron {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .filter-toggle[aria-expanded="true"] .filter-chevron {
+    transform: rotate(180deg);
+  }
+
+  .filter-drawer {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.22s ease;
+  }
+
+  .filter-drawer-inner {
+    min-width: 0;
+  }
+
+  .filter-drawer-body {
+    display: grid;
+    gap: 1.15rem;
+    padding-top: 0.95rem;
+    margin-top: 0.45rem;
+    border-top: 1px solid rgb(var(--ink-300) / 0.2);
+    padding-bottom: 0.15rem;
+  }
+
+  @media (min-width: 768px) {
+    .filter-drawer-body {
+      grid-template-columns: minmax(14rem, 0.85fr) minmax(16rem, 1.15fr);
+      column-gap: 2.25rem;
+      row-gap: 0.65rem;
+      align-items: start;
+    }
+
+    .filter-clear {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .filter-clear {
+    border: 0;
+    background: transparent;
+    padding: 0.15rem 0;
+    min-height: 2.25rem;
+    color: rgb(var(--terracotta-600));
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .filter-clear:hover {
+    text-decoration: underline;
+  }
+
   .view-toggle {
     display: inline-flex;
-    padding: 0.2rem;
+    padding: 0.15rem;
     border-radius: 9999px;
     border: 1px solid rgb(var(--ink-300) / 0.4);
     background: rgb(var(--cream-100) / 0.55);
     backdrop-filter: blur(10px);
+    flex: 0 0 auto;
   }
 
   .view-toggle button {
-    @apply rounded-full px-4 py-1.5 text-sm font-medium text-ink-700 transition-colors;
+    @apply rounded-full text-sm font-medium text-ink-700 transition-colors;
     border: 0;
     background: transparent;
     cursor: pointer;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.8rem;
+    touch-action: manipulation;
+  }
+
+  @media (min-width: 640px) {
+    .view-toggle button {
+      padding: 0.4rem 1rem;
+    }
   }
 
   .view-toggle button[aria-selected="true"] {
@@ -229,7 +391,23 @@
   .read-range-track {
     position: relative;
     height: 1.75rem;
-    margin-inline: 0.4rem;
+    margin-inline: 0.45rem;
+  }
+
+  @media (pointer: coarse) {
+    .read-range-track {
+      height: 2.25rem;
+    }
+
+    .read-range-track input[type="range"] {
+      height: 2.25rem;
+    }
+
+    .read-range-track input[type="range"]::-webkit-slider-thumb,
+    .read-range-track input[type="range"]::-moz-range-thumb {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
   }
 
   .read-range-rail,
@@ -421,6 +599,11 @@
     .logo-well {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      transition: none;
+    }
+
+    .filter-drawer,
+    .filter-chevron {
       transition: none;
     }
   }
