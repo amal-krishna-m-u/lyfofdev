@@ -3,12 +3,12 @@ title: "Your position gapped while you were offline: liquidation fairness via of
 description: "A user's phone screen is off for 8 minutes. A goal is scored. Their leveraged position should have been liquidated. At what price do you liquidate it?"
 publishedAt: 2026-10-07
 tags: ["Go", "Fintech", "Trading Systems", "Risk Engines", "FTL"]
-coverImage: "/images/blog/covers/margin-engine.svg"
-coverAlt: "Cover card: your position gapped while you were offline, liquidation fairness via offline replay"
+coverImage: "/images/blog/covers/margin-engine.jpg"
+coverAlt: "A phone face-down beside a price tape with a sudden gap and an hourglass"
 crossposted: []
 ---
 
-> Part 4 of a 4-part series on engineering FTL (ftl.jetafutures.com), a live football trading platform with leveraged CFD-style positions. Published with the client's permission. The engine now lives as an open-source skeleton: [marginlite](https://github.com/amal-krishna-m-u/marginlite).
+> Part 4 of a 4-part series on engineering FTL, a live football trading platform with leveraged CFD-style positions. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`marginlite`) is in preparation.
 
 A user opens a leveraged position at 55. Their phone screen goes off — WhatsApp, lock screen, whatever. Eight minutes later a goal is scored, the price gaps to 31, and their margin level blows through the liquidation threshold. *They never saw it happen.*
 
@@ -123,8 +123,14 @@ Strip the sport out and this is the architecture of any leveraged product where 
 - Edge hooks on connection lifecycle (`0→1` and `1→0` transitions, fired once per *user*, not per tab — multi-device users taught us that the hard way).
 - Breach-price honesty in the washout executor.
 
-The general pattern — offline-window replay with breach-price liquidation — is rare even in commercial trading platforms, and almost absent in open source. Hence [marginlite](https://github.com/amal-krishna-m-u/marginlite): the margin evaluator, the deterministic cascade, and the tick-replay engine extracted from FTL, with the sport-specific bits stripped.
+The general pattern — offline-window replay with breach-price liquidation — is rare even in commercial trading platforms. A public `marginlite` skeleton (evaluator, cascade, tick-replay) is in preparation. The production FTL source stays with the client.
 
 I'm open to backend/Go roles in fintech. Risk engines are where correctness matters most and is verified least — I'd love to work on yours. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
 
-*That closes the series. All four systems — the Lua AMM, the fan-out layer, the write-behind flusher, and this engine — ran live on FTL during the 2026 World Cup. The platform is offline now, but all four repos are linked from my GitHub.*
+## Resources
+
+- Series: [Part 1 — atomic trades](/writing/atomic-trades-redis-lua/) · [Part 2 — WebSocket fan-out](/writing/websocket-fanout-50k-users/) · [Part 3 — write-behind](/writing/crash-safe-write-behind/)
+- Studio: [xpar.in](https://xpar.in)
+- Code: a public `marginlite` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
+
+*That closes the series. All four systems — the Lua AMM, the fan-out layer, the write-behind flusher, and this engine — ran live on FTL during the 2026 World Cup. The platform is offline now.*

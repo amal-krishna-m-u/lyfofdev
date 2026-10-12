@@ -1,28 +1,29 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}"],
   theme: {
     extend: {
       colors: {
         cream: {
-          50: "#fdf9f3",
-          100: "#faf2e6",
-          200: "#f5ead9",
+          50: "rgb(var(--cream-50) / <alpha-value>)",
+          100: "rgb(var(--cream-100) / <alpha-value>)",
+          200: "rgb(var(--cream-200) / <alpha-value>)",
         },
         ink: {
-          900: "#2a1f17",
-          700: "#4a382a",
-          500: "#7a6350",
-          300: "#b5a593",
+          900: "rgb(var(--ink-900) / <alpha-value>)",
+          700: "rgb(var(--ink-700) / <alpha-value>)",
+          500: "rgb(var(--ink-500) / <alpha-value>)",
+          300: "rgb(var(--ink-300) / <alpha-value>)",
         },
         terracotta: {
-          500: "#c9602e",
-          600: "#b34f20",
-          700: "#8f3e19",
+          500: "rgb(var(--terracotta-500) / <alpha-value>)",
+          600: "rgb(var(--terracotta-600) / <alpha-value>)",
+          700: "rgb(var(--terracotta-700) / <alpha-value>)",
         },
         sage: {
-          500: "#7a8c6a",
-          600: "#6a7c5a",
+          500: "rgb(var(--sage-500) / <alpha-value>)",
+          600: "rgb(var(--sage-600) / <alpha-value>)",
         },
       },
       fontFamily: {

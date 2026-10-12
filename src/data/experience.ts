@@ -6,6 +6,7 @@ export interface Role {
   summary: string;
   highlights?: string[];
   url?: string;
+  logo?: string;
   stack?: string[];
 }
 
@@ -21,9 +22,10 @@ export const experience: Role[] = [
       "Engineered FTL (Football Trading League) end-to-end — atomic AMM in Redis Lua, WebSocket fan-out for 50K users, crash-safe write-behind layer, and offline-replay margin engine — on a $200/month Azure budget. Live during the FIFA World Cup 2026.",
       "Built VistaHolidays, a multi-tenant flight booking platform using React, Node.js (Azure Function Apps), and Azure SQL with tenant isolation and GitHub Actions CI/CD.",
       "Developed custom MCP (Model Context Protocol) servers to accelerate local development workflows.",
-      "Extracted four production systems as open-source libraries: redismm, ws-fanout, write-behind, marginlite.",
+      "Wrote the four FTL subsystems (atomic AMM, WebSocket fan-out, write-behind, margin replay) as public engineering posts. The production codebase is proprietary; public skeletons of those components are in preparation.",
     ],
     url: "https://xpar.in",
+    logo: "/images/logos/xpar.svg",
     stack: [
       "Go",
       "Python",
@@ -48,6 +50,8 @@ export const experience: Role[] = [
       "Engineered LLM-as-a-judge evaluation frameworks to benchmark RAG outputs, agent reasoning, and contextual relevance.",
       "Maintained CI/CD pipeline health using Azure DevOps, automating deployments for serverless Azure Functions and Databricks ETL pipelines.",
     ],
+    url: "https://www.ey.com",
+    logo: "/images/logos/ey.svg",
     stack: [
       "Python",
       "LangChain",
@@ -68,6 +72,8 @@ export const experience: Role[] = [
       "Built backend control-plane microservices and optimized SQL stored procedures for a multi-tenant portal using .NET Core and React.",
       "Led automated security scan remediations, ensuring zero-defect, secure-by-default production releases.",
     ],
+    url: "https://www.ey.com",
+    logo: "/images/logos/ey.svg",
     stack: [".NET Core", "React", "Azure SQL", "MS SQL Server", "Azure DevOps"],
   },
   {

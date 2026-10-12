@@ -1,0 +1,42 @@
+---
+import Cover from "@/components/Cover.astro";
+
+interface Props {
+  href: string;
+  name: string;
+  tagline: string;
+  status?: string;
+  image?: { src?: string; alt?: string };
+  sourceNote?: string;
+}
+
+const { href, name, tagline, status, image, sourceNote } = Astro.props;
+---
+
+<a href={href} class="bento-cell-link p-0 overflow-hidden group">
+  <Cover
+    src={image?.src}
+    alt={image?.alt ?? name}
+    label={name}
+    class="aspect-[16/9] rounded-none border-0 border-b border-ink-300/30"
+  />
+  <div class="p-5 flex-1 flex flex-col">
+    {
+      status && (
+        <div class="flex items-center gap-2 text-xs text-ink-500 mb-2">
+          <span class="inline-block h-2 w-2 rounded-full bg-ink-300" />
+          <span>{status}</span>
+        </div>
+      )
+    }
+    <h3 class="font-display text-xl text-ink-900 group-hover:text-terracotta-600 transition-colors">
+      {name}
+    </h3>
+    <p class="text-sm text-ink-500 mt-1">{tagline}</p>
+    {
+      sourceNote && (
+        <p class="text-xs text-ink-500 mt-3 leading-relaxed">{sourceNote}</p>
+      )
+    }
+  </div>
+</a>

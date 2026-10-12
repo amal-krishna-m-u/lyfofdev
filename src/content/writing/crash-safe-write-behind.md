@@ -3,12 +3,12 @@ title: "Redis for speed, Postgres for truth: building a crash-safe write-behind 
 description: "We silently dropped 4,364 price ticks. No error, no alert, green dashboards. Here's the design where dropping is impossible by construction."
 publishedAt: 2026-09-30
 tags: ["Go", "Redis", "PostgreSQL", "Distributed Systems", "FTL"]
-coverImage: "/images/blog/covers/write-behind.svg"
-coverAlt: "Cover card: Redis for speed, Postgres for truth, a crash-safe write-behind layer"
+coverImage: "/images/blog/covers/write-behind.jpg"
+coverAlt: "Ticker tape pouring into a bound ledger, a hot cache draining into the book of record"
 crossposted: []
 ---
 
-> Part 3 of a 4-part series on engineering FTL (ftl.jetafutures.com), a live football trading platform. Published with the client's permission. The pattern now lives as an open-source skeleton: [write-behind](https://github.com/amal-krishna-m-u/write-behind).
+> Part 3 of a 4-part series on engineering FTL, a live football trading platform. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`write-behind`) is in preparation.
 
 During a week of investigating "staging feels slow," we found a quietly horrifying line in an audit: **4,364 price ticks had been silently dropped** by our persistence layer. No error, no alert. The chart had gaps; the ledger had holes; the dashboards were green.
 
@@ -113,8 +113,12 @@ One detail that sounds paranoid until you meet it: the Go decay and the Lua accu
 
 If you remember one thing: **the dirty set is not data, it's a pointer.** The data always lives in Redis hashes until the moment it's successfully copied into Postgres. Every design decision above — atomic rename, orphan recovery, re-queue-on-failure — falls out of that one commitment. The moment you start putting data *in* the dirty structure, you've built a queue with a durability problem.
 
-The full pattern, genericized and with the failure-mode tests, is at [write-behind](https://github.com/amal-krishna-m-u/write-behind).
-
 I'm open to backend/Go roles in fintech — state reconciliation between a hot and a durable store is my favorite kind of problem. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+
+## Resources
+
+- Series: [Part 1 — atomic trades](/writing/atomic-trades-redis-lua/) · [Part 2 — WebSocket fan-out](/writing/websocket-fanout-50k-users/) · [Part 4 — margin engine](/writing/margin-engine-offline-replay/)
+- Studio: [xpar.in](https://xpar.in)
+- Code: a public `write-behind` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
 
 *Next, the final part: the margin engine — what happens when a leveraged position should have been liquidated while its owner's phone was in their pocket.*

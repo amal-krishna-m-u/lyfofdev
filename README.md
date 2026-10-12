@@ -11,8 +11,7 @@ Design is a light, warm, reading-first take on
 
 - Astro 5 (static output)
 - Tailwind CSS + `@tailwindcss/typography`
-- Local markdown for blog posts via Astro content collections
-  (swappable for Contentful before publish)
+- Local markdown + `src/data` by default; Contentful when env vars are set
 - GitHub + LeetCode fetched live at build time
 
 ## Quick start
@@ -57,16 +56,35 @@ src/
 
 ## Editing content
 
-| What                     | Where                             |
-| ------------------------ | --------------------------------- |
-| Site title, email, URLs  | `src/consts.ts`                   |
-| Jobs & roles             | `src/data/experience.ts`          |
-| Featured projects, tools | `src/data/projects.ts`            |
-| LinkedIn posts, articles | `src/data/linkedin.ts`            |
-| Blog posts (for now)     | `src/content/writing/*.md`        |
-| About copy               | `src/pages/about.astro`           |
+Without Contentful credentials, the site still reads git:
 
-### Writing a post
+| What                    | Where                             |
+| ----------------------- | --------------------------------- |
+| Site title, email, URLs | `src/consts.ts`                   |
+| Jobs & roles            | `src/data/experience.ts`          |
+| Featured projects       | `src/data/projects.ts`            |
+| LinkedIn posts          | `src/data/linkedin.ts`            |
+| Blog posts              | `src/content/writing/*.md`        |
+| About copy              | `src/pages/about.astro`           |
+
+With Contentful connected, edit those same records in the space. Site chrome
+(nav, about, constants) stays in git.
+
+### Images (one or many)
+
+Blogs and projects share a `mediaBlock`:
+
+- **Placement:** `hero` (under the title), `after-intro`, `gallery` (bottom),
+  `inline` (embed in a blog Rich Text body at the cursor)
+- **Layout:** `single`, `stack`, `pair`, `trio`, `bento-2x2`, `bento-mosaic`,
+  `bento-featured`, `filmstrip`
+- **Width:** `content`, `wide`, `full`
+- **Items:** 1–N images or videos. Optional `cell` (`normal`, `wide`, `tall`,
+  `featured`) for mosaic spans.
+
+List cards use `cardImage`, falling back to the first hero image.
+
+### Writing a post locally
 
 Create `src/content/writing/your-slug.md`:
 
@@ -76,44 +94,48 @@ title: "Post title"
 description: "One-line summary for lists and SEO."
 publishedAt: 2026-10-09
 tags: ["engineering"]
-crossposted:
-  - { platform: LinkedIn, url: "https://linkedin.com/posts/..." }
-  - { platform: Medium, url: "https://medium.com/..." }
+coverImage: "/images/blog/covers/example.svg"
+coverAlt: "Cover description"
 ---
 
 Post body in markdown.
 ```
 
+Local `coverImage` becomes a `hero` / `single` media block at build time.
+
 ## Environment variables
 
 See `.env.example`. All are optional during local dev.
 
-| Variable          | Why                                                   |
-| ----------------- | ----------------------------------------------------- |
-| `GITHUB_TOKEN`    | Raises GitHub API rate limit at build time.           |
+| Variable                       | Why                                              |
+| ------------------------------ | ------------------------------------------------ |
+| `GITHUB_TOKEN`                 | Raises GitHub API rate limit at build time.      |
+| `CONTENTFUL_SPACE_ID`          | Contentful space.                                |
+| `CONTENTFUL_ENVIRONMENT`       | Defaults to `master`.                            |
+| `CONTENTFUL_DELIVERY_TOKEN`    | Published content at build time.                 |
+| `CONTENTFUL_PREVIEW_TOKEN`     | Drafts during `astro dev`.                       |
+| `CONTENTFUL_MANAGEMENT_TOKEN`  | Setup/seed scripts only. Do not set on Pages.    |
+| `CONTENTFUL_REQUIRED`          | Set `true` on production to fail without CMS.    |
 
-Contentful variables are commented out in `.env.example` — they'll be
-enabled when we move the blog source to Contentful before publish.
+## Switching to Contentful
 
-## Switching to Contentful (later)
+1. Create a Contentful space (Community plan is enough).
+2. Create a Content Management token with write access.
+3. Copy `.env.example` to `.env` and fill `CONTENTFUL_SPACE_ID`,
+   `CONTENTFUL_MANAGEMENT_TOKEN`, then the Delivery and Preview API keys.
+4. Create the model and seed existing posts/projects:
 
-Before going live:
+   ```bash
+   npm run contentful:setup
+   npm run contentful:seed
+   ```
 
-1. Create a Contentful space with a `blogPost` content type:
-   - `title` (Short text)
-   - `slug` (Short text, unique)
-   - `description` (Short text)
-   - `publishedAt` (Date & time)
-   - `tags` (Short text, list)
-   - `coverImage` (Media, optional)
-   - `body` (Rich text)
-   - `canonicalUrl` (Short text, optional)
-2. Install the client: `npm i contentful @contentful/rich-text-html-renderer`
-3. Add a `src/lib/contentful.ts` that mirrors the collection shape used by
-   `writing/index.astro` and `writing/[slug].astro`, then swap the
-   `getCollection("writing")` calls for Contentful fetchers.
-4. Set `CONTENTFUL_SPACE_ID` and `CONTENTFUL_DELIVERY_TOKEN` in Cloudflare
-   Pages → Settings → Environment variables.
+5. Set `CONTENTFUL_SPACE_ID`, `CONTENTFUL_DELIVERY_TOKEN`, and
+   `CONTENTFUL_REQUIRED=true` in Cloudflare Pages → Settings → Environment
+   variables.
+6. Add a Contentful webhook on `Entry.publish`, `Entry.unpublish`, and
+   `Asset.publish` pointing at a Cloudflare Pages deploy hook so publishes
+   rebuild the static site.
 
 ## Deploy to Cloudflare Pages
 

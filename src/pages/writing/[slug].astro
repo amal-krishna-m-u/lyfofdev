@@ -1,11 +1,15 @@
 ---
-import { getCollection, type CollectionEntry } from "astro:content";
+import { getCollection, render, type CollectionEntry } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import MediaBlock from "@/components/MediaBlock.astro";
+import RichText from "@/components/RichText.astro";
+import { mediaByPlacement } from "@/lib/cms/media";
+import { writingMedia } from "@/lib/cms/writing";
 
 export async function getStaticPaths() {
   const posts = await getCollection("writing", (p) => !p.data.draft);
   return posts.map((post) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: { post },
   }));
 }
@@ -15,7 +19,12 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const { Content } = await post.render();
+const media = writingMedia(post.data);
+const hero = mediaByPlacement(media, "hero");
+const afterIntro = mediaByPlacement(media, "after-intro");
+const gallery = mediaByPlacement(media, "gallery");
+const isRichText = post.data.body?.kind === "richtext";
+const Content = isRichText ? undefined : (await render(post)).Content;
 
 const dateFmt = new Intl.DateTimeFormat("en", {
   year: "numeric",
@@ -67,18 +76,28 @@ const dateFmt = new Intl.DateTimeFormat("en", {
       }
     </header>
 
+    {hero.map((block) => <MediaBlock block={block} class="mb-12 mt-0" />)}
+
+    {afterIntro.map((block) => <MediaBlock block={block} />)}
+
     {
-      post.data.coverImage && (
-        <img
-          src={post.data.coverImage}
-          alt={post.data.coverAlt ?? post.data.title}
-          class="mb-12 aspect-video w-full rounded-xl border border-ink-300/30 bg-cream-100 object-cover"
-        />
+      isRichText ? (
+        <RichText document={post.data.body?.document} />
+      ) : (
+        <div class="prose prose-lg max-w-none">
+          {Content && <Content />}
+        </div>
       )
     }
 
-    <div class="prose prose-lg max-w-none">
-      <Content />
-    </div>
+    {
+      gallery.length > 0 && (
+        <section class="mt-16">
+          {gallery.map((block) => (
+            <MediaBlock block={block} />
+          ))}
+        </section>
+      )
+    }
   </article>
 </BaseLayout>

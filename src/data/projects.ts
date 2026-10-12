@@ -18,6 +18,7 @@ export interface Project {
   coverAlt?: string;
   url?: string;
   repo?: string;
+  sourceNote?: string;
   tags: string[];
   featured?: boolean;
   details?: string[];
@@ -32,71 +33,15 @@ export const projects: Project[] = [
     summary:
       "Players traded virtual shares of World Cup 2026 footballers, with prices driven by real match events. Go microservices, an atomic AMM inside Redis Lua, and a margin engine with offline-replay liquidation, all on a $200/month Azure budget.",
     status: "archived",
-    statusNote: "Live during FIFA World Cup 2026. Offline now.",
-    coverAlt: "Architecture overview of the FTL trading platform",
+    statusNote: "Shipped for a client. Live during FIFA World Cup 2026. Offline now.",
+    cover: "/images/projects/ftl.jpg",
+    coverAlt: "A soccer ball on a desk beside a live price tape",
+    sourceNote:
+      "The production codebase is proprietary client work, so the exact source is not public. Public skeletons of the four subsystems are in preparation. The technical write-ups are on the Writing page.",
     tags: ["Go", "Redis", "PostgreSQL", "WebSockets", "Azure"],
-    featured: true,
     details: [
-      "The hard problems were all in the trade path: keeping balances, positions, prices and the leaderboard consistent under concurrent trades, pushing prices to tens of thousands of clients cheaply, and persisting state without losing writes.",
-      "The four systems behind it are written up in the Writing section and extracted as open-source libraries: redismm, ws-fanout, write-behind and marginlite.",
-    ],
-    media: [],
-  },
-  {
-    slug: "redismm",
-    name: "redismm",
-    tagline: "An AMM that lives entirely inside a Redis Lua script.",
-    summary:
-      "Atomic trade engine extracted from FTL: bonding-curve pricing, idempotency-with-replay for safe retries, and a delta-based leaderboard invariant. No locks in the hot path.",
-    status: "live",
-    repo: "https://github.com/amal-krishna-m-u/redismm",
-    tags: ["Go", "Redis", "Lua", "AMM"],
-    featured: true,
-    details: [
-      "Every trade runs as one Redis Lua script, so validation, pricing, debit, position and leaderboard update happen atomically with no distributed lock.",
-    ],
-    media: [],
-  },
-  {
-    slug: "ws-fanout",
-    name: "ws-fanout",
-    tagline: "WebSocket fan-out for 50K users on a $200/month budget.",
-    summary:
-      "A byte-budgeted real-time broadcast layer: about 95-byte wire payloads, a wire-size regression test, and a stable-routing worker pool with no write mutexes.",
-    status: "live",
-    repo: "https://github.com/amal-krishna-m-u/ws-fanout",
-    tags: ["Go", "WebSockets", "msgpack"],
-    featured: true,
-    details: [
-      "Each connection is pinned to one worker when it is added, so a socket is never written from two goroutines.",
-    ],
-    media: [],
-  },
-  {
-    slug: "write-behind",
-    name: "write-behind",
-    tagline: "A crash-safe Redis → Postgres write-behind layer.",
-    summary:
-      "Fast writes to Redis, async persistence to Postgres, an atomic RENAME-based flush cycle, orphan-snapshot recovery, and a documented failure-mode table.",
-    status: "live",
-    repo: "https://github.com/amal-krishna-m-u/write-behind",
-    tags: ["Go", "Redis", "PostgreSQL"],
-    details: [
-      "Every failure mode is listed with its behaviour and whether data can be lost. The table is the deliverable.",
-    ],
-    media: [],
-  },
-  {
-    slug: "marginlite",
-    name: "marginlite",
-    tagline: "Fair liquidation for leveraged positions, even while you're offline.",
-    summary:
-      "A margin evaluator with a deterministic worst-first washout cascade, plus an offline-window tick-replay engine that liquidates at the breach-tick price.",
-    status: "live",
-    repo: "https://github.com/amal-krishna-m-u/marginlite",
-    tags: ["Go", "Fintech", "Risk Engines"],
-    details: [
-      "The decision core is a pure function, so live evaluation and historical replay produce identical decisions.",
+      "The hard problems were in the trade path: keeping balances, positions, prices and the leaderboard consistent under concurrent trades, pushing prices to tens of thousands of clients cheaply, and persisting state without losing writes.",
+      "Those four subsystems are written up in the Writing section. Public repos for the extracted components are not up yet.",
     ],
     media: [],
   },
@@ -107,22 +52,14 @@ export const projects: Project[] = [
     summary:
       "A flight booking SaaS built with React, Node.js (Azure Function Apps), and Azure SQL. Each tenant gets isolated data on shared infrastructure, with automated CI/CD via GitHub Actions.",
     status: "live",
+    statusNote: "Shipped for a client.",
+    cover: "/images/projects/vistaholidays.jpg",
+    coverAlt: "Boarding passes and travel wallets on a shared booking desk",
+    sourceNote:
+      "Proprietary client work. The exact source is not public.",
     tags: ["React", "Node.js", "Azure", "Multi-Tenant"],
     details: [
-      "Built-in tenant isolation at the data layer ensures each client's data is segregated without separate databases.",
-    ],
-    media: [],
-  },
-  {
-    slug: "civic-agent",
-    name: "Civic Issue Multi-Agent Orchestrator",
-    tagline: "Multi-agent system for automated civic complaint routing.",
-    summary:
-      "A Supervisor/Worker orchestration system using OpenAI Agents SDK and LangGraph that dynamically routes civic complaints to specialized department agents for automated location and data extraction.",
-    status: "live",
-    tags: ["Python", "OpenAI Agents SDK", "LangGraph", "AI"],
-    details: [
-      "Automated test suites validate deterministic tool calls and agent routing logic using PyTest.",
+      "Tenant isolation at the data layer keeps each client's data segregated without a separate database per tenant.",
     ],
     media: [],
   },

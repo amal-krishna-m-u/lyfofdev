@@ -1,14 +1,18 @@
 ---
 title: "0.5ms atomic trades with zero distributed locks: building an AMM inside Redis Lua"
-description: "Every trade touches a wallet, a position, a price, and a leaderboard. Four ways to be half-done. We used zero locks to make that impossible."
+description: "Every trade touches a wallet, a position, a price, and a leaderboard. Four ways to be half-done. We used zero locks to make that impossible — built for a virtual match-day market, with two separate postscripts: what I'd change for this use case, and what I'd change for a fintech."
 publishedAt: 2026-09-16
 tags: ["Go", "Redis", "System Design", "Fintech", "FTL"]
-coverImage: "/images/blog/covers/atomic-trades.svg"
-coverAlt: "Cover card: 0.5ms atomic trades with zero distributed locks, an AMM inside Redis Lua"
+coverImage: "/images/blog/covers/atomic-trades.jpg"
+coverAlt: "A football match on a screen while a trade key lights on the keyboard"
 crossposted: []
 ---
 
-> This post is part 1 of a 4-part series on engineering FTL (ftl.jetafutures.com), a live football trading platform where players trade virtual shares of World Cup 2026 footballers with prices driven by real match data. Published with the client's permission. The core of this system now lives as an open-source skeleton: [redismm](https://github.com/amal-krishna-m-u/redismm).
+> This post is part 1 of a 4-part series on engineering FTL, a live football trading platform where players trade virtual shares of World Cup 2026 footballers with prices driven by real match data. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`redismm`) is in preparation.
+
+This engine is for that product: a **virtual** match-day market. In-game currency, footballer shares, a live crowd hitting the same instrument. Every choice below — Lua as the lock, Postgres out of the hot path, floats rounded at the boundary — is the right trade-off for that workload.
+
+Two separate answers sit at the end of this post. [What I would do differently for this use case](#what-i-would-do-differently-for-this-use-case) is a second build of the same virtual market. [What I would do differently for a fintech](#what-i-would-do-differently-for-a-fintech) is the design I would take in if a fill were a legal event.
 
 Every trade on a market has to do five things at once: check the buyer's balance, debit it, update their position, move the price, and update the leaderboard. If any two of those can interleave from two concurrent requests, you can double-spend. If the process dies between them, you can debit a wallet and never fill the order.
 
@@ -25,6 +29,11 @@ price = basePrice + k × netSharesSold
 ```
 
 Buy and the price slides up the curve; sell and it slides back down. `k` controls liquidity: high `k` means prices move sharply on small trades. The nice property of a linear curve is that fills have a **closed form**. Buying `q` shares when `net` shares are outstanding costs an arithmetic series:
+
+<figure>
+<img src="/images/blog/atomic-trades-curve.svg" alt="Linear bonding curve: price equals basePrice plus k times net shares sold" />
+<figcaption>Price is a straight line in net shares. The fill cost is the area under the segment, which has a closed form.</figcaption>
+</figure>
 
 ```go
 // internal/amm/amm.go
@@ -129,9 +138,16 @@ There's an operational contract hidden here: the hash must be hydrated before a 
 
 An AMM with no users is a price that never moves. To test throughput *and* market behavior, we run an in-process bot engine (`internal/bot/`) — goroutines with trading personas and per-strategy evaluators, safety-limited, hydrating their state through a `sync.Map`. The same bots serve two purposes: they're the liquidity that makes charts look alive in a quiet market, and they're the load generator we point at the trade path. Kubernetes-style chaos testing, except the chaos is a few hundred bot traders all reacting to a recorded goal at the same moment.
 
-## What I'd do differently now
+## What this buys us at 50K users
 
-Extracting this engine into a standalone open-source library ([redismm](https://github.com/amal-krishna-m-u/redismm)) forced a re-read of every line, and re-reading with fresh eyes found three things I'd gotten wrong:
+- **Zero locks in the hot path.** Contention doesn't exist at the data-structure level; Redis serializes scripts for you.
+- **Idempotency with replay**, at the boundary where retries actually arrive.
+- **Atomic leaderboard + broadcast**: the price update your phone receives was published by the same script that debited the wallet — no eventual-consistency window where chart and wallet disagree.
+- **Postgres stays out of the hot path entirely.** It's the ledger, filled in asynchronously by a write-behind flusher — which is exactly what part 3 of this series is about.
+
+## What I would do differently for this use case
+
+This section is a second build of the same product: virtual currency, Redis Lua, write-behind Postgres. Preparing a public skeleton of this engine (`redismm`) forced a re-read of every line. The production FTL code stays with the client. Re-reading with fresh eyes found three things I'd gotten wrong on this workload:
 
 **The Lua hot path looped per-share while Go had the closed form.** The script computed fills with `for i = 1, quantity` — O(quantity) *on Redis's single thread*, inside the atomic script. Every share of a big order was a turn of the one crank that also processes every other trade on the platform. The closed-form arithmetic series (already sitting in `amm.go` for display!) replaced it — O(1) regardless of order size, with a property test proving the closed form equals the loop for randomized inputs.
 
@@ -141,15 +157,72 @@ Extracting this engine into a standalone open-source library ([redismm](https://
 
 The pattern across all three: **consequences that are invisible at 100 users and page-one-of-the-postmortem at 100K.** Writing the library with "a stranger will read this" eyes found what a year of "it works in production" didn't.
 
-## What this buys us at 50K users
+I would also pin the idempotency keys against eviction — `idem:*` on a Redis DB (or instance) with `maxmemory-policy noeviction`, never sharing that index with cache keys the flusher can squeeze — and `WAIT` one replica before returning 200. That keeps the 0.5ms path and shrinks the crash window. It is still a game-scale durability story.
 
-- **Zero locks in the hot path.** Contention doesn't exist at the data-structure level; Redis serializes scripts for you.
-- **Idempotency with replay**, at the boundary where retries actually arrive.
-- **Atomic leaderboard + broadcast**: the price update your phone receives was published by the same script that debited the wallet — no eventual-consistency window where chart and wallet disagree.
-- **Postgres stays out of the hot path entirely.** It's the ledger, filled in asynchronously by a write-behind flusher — which is exactly what part 3 of this series is about.
+## What I would do differently for a fintech
 
-If this pattern is useful to you, the genericized engine is at [redismm](https://github.com/amal-krishna-m-u/redismm) — bonding-curve AMM, idempotency-with-replay, and the leaderboard delta invariant, extracted from production with the sport-specific bits stripped.
+This section assumes a reported fill is a legal event. A senior architect reading the FTL design will mark five places where the same shape, pointed at real money, would fail a Tier-1 bar. Those marks are correct. The trade-offs were reasonable for the virtual market. This is the cash-venue design.
+
+### 1. Durability before the 200 OK
+
+The write-behind flusher is why the hot path stays at 0.5ms. The Lua script mutates Redis, `SADD`s dirty sets, and returns. Postgres is filled in asynchronously. That is the right split for FTL: a lost in-game fill is a support ticket, and part 3 of this series is how we made the Redis-to-Postgres window small and recoverable.
+
+The window is still a window. If Redis crashes, loses power, or split-brains between the script's return and the flusher's commit, the user already saw a successful trade the durable ledger never recorded. In a cash venue, money movement is durable — ACID-committed — before the client gets a `200 OK`. An in-memory store as the authoritative source of truth for a financial transaction is an unacceptable risk.
+
+What I would do: make the ledger the commit point. Execute the match, append the fill to a WAL or insert the Postgres row on the same synchronous path, *then* return 200 and fan out the price. Redis stays the matching accelerator and the read cache. Redis AOF/RDB is close; a money ledger needs a store whose default answer to "did this commit?" is unambiguous.
+
+A middle ground I would consider for a high-volume venue: a local disk WAL on the matching box, fsynced, with Redis as a replica of that log. The client still waits on durable media. They wait on a local fsync, which is a different latency class from a contended Postgres round trip.
+
+### 2. Integer money, always
+
+Lua 5.1 numbers are IEEE doubles. We round to two decimals at every boundary, never compare computed floats for equality, and keep a single source of truth per quantity — the `total_cost`, not the displayed fill price. That is enough for virtual shares at paisa resolution. Over millions of cash fills, rounding residue becomes an accounting discrepancy. `0.1 + 0.2 === 0.30000000000000004` is a cliché because it is true, and aggressive rounding still accumulates.
+
+Financial systems store money as integers of the smallest unit (paisa, cents: $10.50 as `1050`) or as arbitrary-precision decimals (`numeric` in Postgres). Lua 5.1 has no integer type; Redis's embedded Lua is still 5.1, so the script cannot do strict integer math natively.
+
+What I would do: move the arithmetic into Go on `int64` minor units, or a decimal library. Redis holds state. The ledger column is `numeric`. Display rounding happens at the edge, once.
+
+### 3. A smaller atomic unit
+
+`trade_execute.lua` is 375 lines and thirteen positional keys: validation, pricing, wallet, position, two leaderboards, dirty sets, PnL hash, idempotency, stats, pub/sub. Redis is single-threaded. While that script runs, **the entire instance stops processing every other command**. A bug, an unexpected heavy access, or a slow path in the leaderboard delta stalls the exchange. Debugging and unit-testing 375 lines of Lua inside Redis is also a much worse developer loop than ordinary Go.
+
+For FTL the closed-form fill keeps the script O(1), and putting the leaderboard inside the same atomic unit means a fill and its rank can never diverge. That coupling is a feature of a game. It is also a blast radius.
+
+What I would do: shrink the atomic unit to match + wallet + position — a tiny Lua script, a Redis module, or a Go process with a single-writer thread. Leaderboard, XP, activity feed, and broadcast become consumers of the fill event. The money path is ordinary, testable application code sitting on a ledger transaction. Redis Lua is a concurrency primitive. It is a poor application server.
+
+### 4. A shard plan from day one
+
+Zero locks works because every trade is serialized on one Redis thread. At 0.5ms the theoretical ceiling is 2,000 trades per second on that core; background work and network make the real ceiling lower. The script also touches global state — the overall leaderboard and the user's wallet — so splitting instruments across Redis nodes breaks the atomic wallet: a user buying A on node 1 and B on node 2 at the same moment can overdraw. The architecture spends its scale budget in one place, on purpose.
+
+That ceiling is plenty for a match-day virtual market. A cash venue needs the sharding story in the first design review.
+
+What I would do: partition the matching core by instrument (books are independent), keep balances on a wallet service that *reserves* funds before the match, or pin a user's entire book to one shard. FTL spends the single-thread budget across the whole market. A fintech design spends it only inside one instrument's matching core.
+
+### 5. Idempotency in the ledger
+
+We claim with `SET NX` and cache the JSON response for 24 hours. That is the path retries actually hit, and it is the right fast path for FTL. Redis under memory pressure can evict those keys (`allkeys-lru` and friends). After eviction, a retry looks like a first request: the claim succeeds, the user is filled twice.
+
+We already keep a Postgres unique index on `(client_request_id, created_at)` as defense in depth for Redis-down and TTL-elapsed. For cash, that row *is* the idempotency record.
+
+What I would do: unique constraint on client request id in the durable ledger; return the stored fill on conflict. The Redis cache can still replay in microseconds. It is a cache. Financial idempotency is verified against the ledger, not against a volatile, expirable key.
+
+### The two designs, side by side
+
+| Decision | FTL (virtual, match-day) | Cash venue |
+|---|---|---|
+| Durability | Redis first, Postgres write-behind | Ledger commit before `200 OK` |
+| Money | Doubles, round at every boundary | `int64` minor units / `numeric` |
+| Atomic unit | 375-line Lua: trade + leaderboard + pub/sub | Match + wallet + position |
+| Scale | One Redis thread, ~2k TPS ceiling | Shard by instrument, reserved balances |
+| Idempotency | `SET NX` + 24h cache; PG unique as backup | Ledger unique constraint is the record |
+
+This is a high-performance engine for a virtual market where the match-day spike *is* the product. The same shape, with a synchronous ledger, integer money, a smaller atomic unit, a shard plan, and durable idempotency, is what I would take into a cash venue.
 
 I'm open to backend/Go roles in fintech — if your team wrestles with atomic trading paths, I'd love to talk. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+
+## Resources
+
+- Series: [Part 2 — WebSocket fan-out](/writing/websocket-fanout-50k-users/) · [Part 3 — write-behind](/writing/crash-safe-write-behind/) · [Part 4 — margin engine](/writing/margin-engine-offline-replay/)
+- Studio: [xpar.in](https://xpar.in)
+- Code: a public `redismm` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
 
 *Next in the series: streaming those price updates to 50K WebSocket clients over a 95-byte wire budget — on a $200/month infra budget.*

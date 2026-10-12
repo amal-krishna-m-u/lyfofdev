@@ -1,0 +1,29 @@
+---
+import { createHighlighter, type Highlighter } from "shiki";
+
+interface Props {
+  code: string;
+  language?: string;
+}
+
+const { code, language = "text" } = Astro.props;
+
+const langs = ["go", "lua", "ts", "tsx", "js", "json", "bash", "shell", "text", "python", "sql"];
+
+let highlighter = (globalThis as { __amalHighlighter?: Highlighter }).__amalHighlighter;
+if (!highlighter) {
+  highlighter = await createHighlighter({
+    themes: ["github-light"],
+    langs,
+  });
+  (globalThis as { __amalHighlighter?: Highlighter }).__amalHighlighter = highlighter;
+}
+
+const lang = langs.includes(language) ? language : "text";
+const html = highlighter.codeToHtml(code.replace(/\n$/, ""), {
+  lang,
+  theme: "github-light",
+});
+---
+
+<div class="code-block" set:html={html} />

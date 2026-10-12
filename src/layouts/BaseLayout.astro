@@ -21,10 +21,17 @@ const canonical = new URL(Astro.url.pathname, SITE.url).toString();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      (function () {
+        var light = localStorage.getItem("theme") === "light";
+        document.documentElement.classList.toggle("dark", !light);
+        document.documentElement.style.colorScheme = light ? "light" : "dark";
+      })();
+    </script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -67,5 +74,26 @@ const canonical = new URL(Astro.url.pathname, SITE.url).toString();
     </main>
 
     <Footer />
+    <script is:inline>
+      (function () {
+        function isDark() {
+          return document.documentElement.classList.contains("dark");
+        }
+        function sync(dark) {
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          localStorage.setItem("theme", dark ? "dark" : "light");
+          document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", dark ? "true" : "false");
+          });
+        }
+        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", isDark() ? "true" : "false");
+          btn.addEventListener("click", function () {
+            sync(!isDark());
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

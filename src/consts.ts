@@ -1,9 +1,9 @@
 export const SITE = {
   title: "Amal Krishna M U",
-  tagline: "Software engineer · Python, AI, distributed systems.",
+  tagline: "Software engineer · 2+ years · Python, AI, distributed systems.",
   description:
-    "Portfolio, projects, writing, and open source by Amal Krishna M U.",
-  url: "https://myworld.xpar.in",
+    "Software engineer with 2+ years in production — Python, AI, and distributed systems. Writing and work by Amal Krishna M U.",
+  url: "https://lyfofdev.com",
   author: "Amal Krishna M U",
   email: "founder@xpar.in",
   location: "Bengaluru, India",

@@ -17,7 +17,15 @@ const { src, alt, label = "Screenshot coming soon", class: className = "" } = As
 >
   {
     src ? (
-      <img src={src} alt={alt} loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
+      <img
+        src={src}
+        alt={alt}
+        width="1222"
+        height="666"
+        loading="lazy"
+        decoding="async"
+        class:list={["absolute inset-0 h-full w-full", src.endsWith(".svg") ? "object-contain" : "object-cover"]}
+      />
     ) : (
       <div class="absolute inset-0 flex items-center justify-center p-6 text-center">
         <p class="font-mono text-xs uppercase tracking-widest text-ink-500">{label}</p>

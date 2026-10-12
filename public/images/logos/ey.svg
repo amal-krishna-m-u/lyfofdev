@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="EY">
+  <g transform="translate(16 16) scale(0.5) translate(-60.5 -25)">
+    <polygon fill="#c9602e" points="81,5.8 39,21 81,13.6"/>
+    <path fill="currentColor" fill-rule="evenodd" d="M45.8,43.4v-3.5h7.7v-4.4h-7.7V32h8.5l-2.8-4.8H39.4v21.1h17v-4.8H45.8z M67.7,27.1L64.1,34 l-3.6-6.9h-7l7.4,12.7v8.3h6.4v-8.3l7.4-12.7H67.7z"/>
+  </g>
+</svg>

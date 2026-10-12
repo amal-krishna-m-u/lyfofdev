@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import CompanyMark from "@/components/CompanyMark.astro";
 import { SITE } from "@/consts";
 
 const skillGroups = [
@@ -37,12 +38,13 @@ const skillGroups = [
           I like building things that work under real load — trading platforms,
           AI pipelines, multi-tenant SaaS — and then writing about how they work.
           I'm based in Bengaluru and currently consulting independently through
-          <a href="https://xpar.in">xpar.in</a>.
+          <CompanyMark name="xpar" href="https://xpar.in" logo="/images/logos/xpar.svg" size="inline" />.
         </p>
 
         <p>
-          Before going independent, I spent 2.2 years at
-          <strong class="text-ink-900">EY</strong> in Kochi, where I was promoted
+          Before going independent, I spent 1 year 7 months at
+          <CompanyMark name="EY" href="https://www.ey.com" logo="/images/logos/ey.svg" size="inline" />
+          in Kochi, where I was promoted
           from Associate 1 to Associate 2 and awarded
           <em>"Captain Extraordinary"</em> for driving technical execution.
           I deployed production RAG pipelines with LangChain and Azure AI Search,
@@ -51,21 +53,24 @@ const skillGroups = [
         </p>
 
         <p>
-          On my own time, I built
+          Through xpar I shipped
           <a href="/projects/ftl/">FTL</a> — a live football
           trading platform that handled 50K concurrent users during the FIFA
-          World Cup 2026, running on Go, Redis, and a $200/month Azure budget.
-          I extracted four of its core systems as
-          <a href="/projects">open-source libraries</a>.
+          World Cup 2026. The production code is proprietary. The public
+          write-ups of its four subsystems are on
+          <a href="/writing">Writing</a>; extracted library repos are still in
+          preparation.
         </p>
       </div>
 
-      <img
-        src="/me.jpeg"
-        alt="Amal Krishna"
-        class="w-full max-w-xs lg:w-72 rounded-2xl border border-ink-300/30 object-cover aspect-square"
-        loading="eager"
-      />
+      <div class="portrait-live w-full max-w-xs lg:w-72 rounded-2xl border border-ink-300/30 aspect-square">
+        <img
+          src="/me.jpeg"
+          alt="Amal Krishna"
+          class="h-full w-full object-cover"
+          loading="eager"
+        />
+      </div>
     </div>
   </section>
 
@@ -90,9 +95,10 @@ const skillGroups = [
   <section class="wrap py-10 border-t border-ink-300/20">
     <p class="eyebrow mb-4">What I'm looking for</p>
     <p class="text-lg text-ink-700 leading-relaxed max-w-2xl">
-      A team that moves fast, writes decent code, and lets engineers own
-      problems end-to-end. I'm strongest on backend and AI infrastructure.
-      Full-time or contract — if you've got something to build,{" "}
+      Full-time software engineer roles that ask for 2+ years. Backend, AI
+      infrastructure, or distributed systems — a seat where I own a service
+      end-to-end. I have 2.2 years combined (1 year 7 months at EY, the rest
+      at xpar). If that matches the req,{" "}
       <a href={`mailto:${SITE.email}`}>let's talk</a>.
     </p>
   </section>

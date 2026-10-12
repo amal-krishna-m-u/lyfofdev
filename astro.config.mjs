@@ -3,7 +3,7 @@ import tailwind from "@astrojs/tailwind";
 import sitemap from "@astrojs/sitemap";
 
 export default defineConfig({
-  site: "https://myworld.xpar.in",
+  site: "https://lyfofdev.com",
   integrations: [tailwind({ applyBaseStyles: false }), sitemap()],
   markdown: {
     shikiConfig: {

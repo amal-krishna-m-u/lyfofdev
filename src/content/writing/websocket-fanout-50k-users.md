@@ -3,12 +3,12 @@ title: "Streaming live prices to 50K users on a $200/month budget"
 description: "Staging was burning ₹1,234/day while every dashboard looked healthy. Designing a WebSocket fan-out layer for 50K concurrent users when every byte is a line item."
 publishedAt: 2026-09-23
 tags: ["Go", "WebSockets", "System Design", "Low Latency", "FTL"]
-coverImage: "/images/blog/covers/ws-fanout.svg"
-coverAlt: "Cover card: streaming live prices to 50K users on a $200 a month budget"
+coverImage: "/images/blog/covers/ws-fanout.jpg"
+coverAlt: "A stadium of phone screens lighting at once as a price tick fans out"
 crossposted: []
 ---
 
-> Part 2 of a 4-part series on engineering FTL (ftl.jetafutures.com), a live football trading platform. Published with the client's permission. The broadcast layer now lives as an open-source skeleton: [ws-fanout](https://github.com/amal-krishna-m-u/ws-fanout).
+> Part 2 of a 4-part series on engineering FTL, a live football trading platform. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`ws-fanout`) is in preparation.
 
 One morning during tournament prep, staging was burning **₹1,234/day** — roughly 8× its budget — while every dashboard looked healthy. The culprit was subtle: our Container App was in *multiple-revisions* mode, so every nightly scale-down/up cycle (`az containerapp update`) created a new revision without deactivating the old one. Nine revisions, each keeping its minimum replicas warm — ten always-on vCPUs for nobody. We caught it in a cost audit, and the fix was one line of az-cli plus a revision-mode switch.
 
@@ -108,8 +108,17 @@ The test tooling taught us its own lesson: **k6 can't decode msgpack**, so a k6 
 
 For the cost-curious, the whole platform — 2 API replicas, 3 WS replicas, a flusher worker, Postgres Flexible Server, Azure Redis, Container Apps environment — runs on roughly **$1,200/month at full design capacity**, and dramatically less with the nightly scale-to-zero scripts stretching the $200 free credit. For contrast, the serverless first draft (Azure Functions + Cosmos DB + Service Bus + Web PubSub) priced at ~$2,500/month *before* the Web PubSub bill alone (~$1,200/mo for 50K connections) made it unviable. The rewrite wasn't about languages; it was about who charges you for fan-out.
 
-The complete recipe — byte-budgeted protocol, wire-size regression test, stable-routing worker pool, adaptive cadence — now lives at [ws-fanout](https://github.com/amal-krishna-m-u/ws-fanout), extracted from production and genericized.
+<figure>
+<img src="/images/blog/ws-fanout-cost.svg" alt="Cost comparison: serverless first draft about 2500 dollars a month versus containers about 200 to 1200" />
+<figcaption>Web PubSub alone was ~$1,200/mo for 50K connections. Owning the fan-out made the budget possible.</figcaption>
+</figure>
 
 I'm open to backend/Go roles in fintech. If your product has a real-time firehose and a budget, I'd love to talk. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+
+## Resources
+
+- Series: [Part 1 — atomic trades](/writing/atomic-trades-redis-lua/) · [Part 3 — write-behind](/writing/crash-safe-write-behind/) · [Part 4 — margin engine](/writing/margin-engine-offline-replay/)
+- Studio: [xpar.in](https://xpar.in)
+- Code: a public `ws-fanout` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
 
 *Next: the write-behind flusher — how Redis trades stay fast while Postgres stays truthful, and the 4,364 ticks we dropped learning it.*

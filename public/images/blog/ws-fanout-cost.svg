@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img" aria-label="Cost bars: serverless about 2500 a month versus containers 200 to 1200">
+<rect width="800" height="360" fill="#fdf9f3"/>
+
+<g font-family="Inter, system-ui, sans-serif">
+<text x="40" y="36" font-size="16" fill="#7a6350">Monthly infra, 50K design capacity</text>
+<rect x="80" y="90" width="620" height="64" rx="10" fill="#f3d5c4"/>
+<rect x="80" y="90" width="620" height="64" rx="10" fill="#c9602e"/>
+<text x="100" y="128" font-size="16" fill="#fdf9f3">Serverless first draft  ~$2,500/mo  (Web PubSub alone ~$1,200)</text>
+<rect x="80" y="190" width="298" height="64" rx="10" fill="#7a8c6a"/>
+<text x="100" y="228" font-size="16" fill="#fdf9f3">Containers  ~$1,200/mo full  /  $200 credit</text>
+<text x="80" y="300" font-size="14" fill="#7a6350">Owning the fan-out is the budget.</text>
+</g>
+
+</svg>

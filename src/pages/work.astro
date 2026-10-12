@@ -1,38 +1,45 @@
 ---
+import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import Cover from "@/components/Cover.astro";
-import { experience } from "@/data/experience";
-import { projects } from "@/data/projects";
+import CompanyMark from "@/components/CompanyMark.astro";
+import Markdown from "@/components/Markdown.astro";
 import { SITE } from "@/consts";
 
-const current = experience.find((r) => r.company === "xpar.in");
-const eyRoles = experience.filter((r) => r.company === "EY GDS");
+const experience = (await getCollection("roles")).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const current = experience.find((r) => r.data.company === "xpar.in");
+const eyRoles = experience.filter((r) => r.data.company === "EY GDS");
 const earlier = experience.filter(
-  (r) => r.company !== "xpar.in" && r.company !== "EY GDS"
+  (r) => r.data.company !== "xpar.in" && r.data.company !== "EY GDS"
 );
 ---
 
 <BaseLayout
   title="Work"
-  description={`Experience and selected projects by ${SITE.author}.`}
+  description={`2.2 years in production — EY and xpar — by ${SITE.author}.`}
 >
   <section class="wrap pt-20 pb-10">
     <p class="eyebrow mb-6">Work</p>
     <h1 class="font-display text-5xl sm:text-6xl text-ink-900 leading-[1.05]">
       What I've built, where,<br class="hidden sm:inline" /> and with whom.
     </h1>
+    <p class="mt-6 max-w-2xl text-lg text-ink-700">
+      2.2 years combined in production systems. 1 year 7 months at EY, the rest
+      at xpar. Fit for software engineer roles that ask for 2+ years.
+    </p>
   </section>
 
   <!-- At a glance — stats together -->
   <section class="wrap pb-10">
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bento-cell text-center justify-center">
-        <p class="font-display text-3xl sm:text-4xl text-ink-900">2.2+</p>
-        <p class="text-xs text-ink-500 mt-1">years professional</p>
+        <p class="font-display text-3xl sm:text-4xl text-ink-900">2.2</p>
+        <p class="text-xs text-ink-500 mt-1">years in production</p>
       </div>
       <div class="bento-cell text-center justify-center">
-        <p class="font-display text-3xl sm:text-4xl text-terracotta-500">4</p>
-        <p class="text-xs text-ink-500 mt-1">OSS libraries</p>
+        <p class="font-display text-3xl sm:text-4xl text-terracotta-500">1y 7m</p>
+        <p class="text-xs text-ink-500 mt-1">at EY · rest at xpar</p>
       </div>
       <div class="bento-cell text-center justify-center">
         <p class="font-display text-3xl sm:text-4xl text-ink-900">50K</p>
@@ -57,26 +64,25 @@ const earlier = experience.filter(
             <span class="inline-block h-2.5 w-2.5 rounded-full bg-sage-500 animate-pulse" />
             <span class="text-xs font-medium uppercase tracking-wider text-sage-600">Currently</span>
           </div>
-          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 class="font-display text-2xl text-ink-900">
-              {current.title}
-              <span class="text-ink-500 font-normal"> · </span>
-              {current.url ? (
-                <a href={current.url} target="_blank" rel="noreferrer noopener">{current.company}</a>
-              ) : (
-                <span>{current.company}</span>
-              )}
-            </h3>
-            <span class="text-sm text-ink-500">{current.period}</span>
+          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <CompanyMark
+              name="xpar"
+              href={current.data.url}
+              logo={current.data.logo}
+              title={current.data.title}
+            />
+            <span class="text-sm text-ink-500">{current.data.period}</span>
           </div>
-          <p class="mt-3 text-ink-700 max-w-2xl">{current.summary}</p>
+          <div class="mt-3 max-w-2xl text-ink-700">
+            <Markdown content={current.data.summary} class="prose-p:text-base prose-p:text-ink-700" />
+          </div>
           <div class="mt-5 flex flex-wrap items-center gap-3">
             <a href="/projects" class="text-sm font-medium text-terracotta-600 no-underline hover:underline">
               See my projects &rarr;
             </a>
-            {current.stack && (
+            {current.data.stack.length > 0 && (
               <div class="flex flex-wrap gap-1.5">
-                {current.stack.map((t) => <span class="tag">{t}</span>)}
+                {current.data.stack.map((t) => <span class="tag">{t}</span>)}
               </div>
             )}
           </div>
@@ -86,15 +92,17 @@ const earlier = experience.filter(
       <!-- EY — merged -->
       {eyRoles.length > 0 && (
         <div class="bento-cell">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 class="font-display text-2xl text-ink-900">
-              EY GDS
-              <span class="text-ink-500 font-normal"> · Kochi</span>
-            </h3>
-            <span class="text-sm text-ink-500">Jul 2024 — Feb 2026</span>
+          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <CompanyMark
+              name="EY"
+              href={eyRoles[0]?.data.url ?? "https://www.ey.com"}
+              logo={eyRoles[0]?.data.logo ?? "/images/logos/ey.svg"}
+              title="Associate 1 → Associate 2"
+            />
+            <span class="text-sm text-ink-500">Jul 2024 — Feb 2026 · 1 year 7 months · Kochi</span>
           </div>
           <p class="mt-1 text-sm text-terracotta-600 font-medium">
-            Associate 1 → Associate 2 (Promoted) · Awarded "Captain Extraordinary"
+            Promoted · Awarded "Captain Extraordinary"
           </p>
           <p class="mt-3 text-ink-700 max-w-2xl">
             Deployed production Agentic AI solutions and RAG pipelines, engineered LLM-as-a-judge evaluation frameworks,
@@ -110,13 +118,15 @@ const earlier = experience.filter(
               {eyRoles.map((role) => (
                 <div>
                   <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h4 class="font-display text-lg text-ink-900">{role.title}</h4>
-                    <span class="text-xs text-ink-500">{role.period}</span>
+                    <h4 class="font-display text-lg text-ink-900">{role.data.title}</h4>
+                    <span class="text-xs text-ink-500">{role.data.period}</span>
                   </div>
-                  <p class="mt-1 text-sm text-ink-700">{role.summary}</p>
-                  {role.stack && (
+                  <div class="mt-1 text-sm text-ink-700">
+                    <Markdown content={role.data.summary} class="prose-p:text-sm prose-p:text-ink-700" />
+                  </div>
+                  {role.data.stack.length > 0 && (
                     <div class="mt-2 flex flex-wrap gap-1.5">
-                      {role.stack.map((t) => <span class="tag">{t}</span>)}
+                      {role.data.stack.map((t) => <span class="tag">{t}</span>)}
                     </div>
                   )}
                 </div>
@@ -136,18 +146,22 @@ const earlier = experience.filter(
               <span class="text-sm text-ink-500 hidden group-open/earlier:inline">▴</span>
             </div>
             <p class="text-sm text-ink-500 mt-1">
-              {earlier.map((r) => `${r.company} (${r.title})`).join(" · ")}
+              {earlier.map((r) => `${r.data.company} (${r.data.title})`).join(" · ")}
             </p>
           </summary>
           <div class="mt-4 space-y-4 border-t border-ink-300/20 pt-4">
             {earlier.map((role) => (
               <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <span class="font-medium text-ink-900">{role.title}</span>
-                  <span class="text-ink-500"> · {role.company}</span>
+                  <span class="font-medium text-ink-900">{role.data.title}</span>
+                  <span class="text-ink-500"> · {role.data.company}</span>
                 </div>
-                <span class="text-sm text-ink-500">{role.period}</span>
-                {role.summary && <p class="w-full text-sm text-ink-700 mt-1">{role.summary}</p>}
+                <span class="text-sm text-ink-500">{role.data.period}</span>
+                {role.data.summary && (
+                  <div class="w-full text-sm text-ink-700 mt-1">
+                    <Markdown content={role.data.summary} class="prose-p:text-sm prose-p:text-ink-700" />
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -156,38 +170,25 @@ const earlier = experience.filter(
     </div>
   </section>
 
-  <!-- Projects — own section -->
   <section class="wrap py-10 border-t border-ink-300/20">
-    <div class="flex items-end justify-between flex-wrap gap-4 mb-6">
-      <p class="eyebrow">Selected projects</p>
-      <a href="/projects" class="text-sm text-terracotta-600 no-underline hover:underline">
-        All projects &rarr;
+    <p class="eyebrow mb-6">More</p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <a href="/writing" class="bento-cell-link">
+        <p class="text-xs uppercase tracking-wider text-ink-500">Writing</p>
+        <h3 class="font-display text-xl text-ink-900 mt-2">FTL engineering series</h3>
+        <p class="text-sm text-ink-500 mt-2">
+          Four production write-ups. The public repos are still in preparation.
+        </p>
+        <p class="text-sm text-terracotta-600 mt-4">Read the posts &rarr;</p>
       </a>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        projects.filter(p => p.featured).map((p) => (
-          <a href={`/projects/${p.slug}/`} class="bento-cell-link p-0 overflow-hidden group">
-            <Cover
-              src={p.cover}
-              alt={p.coverAlt ?? p.name}
-              label={p.name}
-              class="aspect-[16/9] rounded-none border-0 border-b border-ink-300/30"
-            />
-            <div class="p-4 flex-1 flex flex-col">
-              <h3 class="font-display text-lg text-ink-900 group-hover:text-terracotta-600 transition-colors">
-                {p.name}
-              </h3>
-              <p class="text-sm text-ink-500 mt-1">{p.tagline}</p>
-              <div class="mt-auto pt-3 flex flex-wrap gap-1.5">
-                {p.tags.slice(0, 4).map((t) => (
-                  <span class="tag">{t}</span>
-                ))}
-              </div>
-            </div>
-          </a>
-        ))
-      }
+      <a href="/projects" class="bento-cell-link">
+        <p class="text-xs uppercase tracking-wider text-ink-500">Projects</p>
+        <h3 class="font-display text-xl text-ink-900 mt-2">Shipped client work</h3>
+        <p class="text-sm text-ink-500 mt-2">
+          FTL and VistaHolidays. Source stays with the client.
+        </p>
+        <p class="text-sm text-terracotta-600 mt-4">See what shipped &rarr;</p>
+      </a>
     </div>
   </section>
 </BaseLayout>

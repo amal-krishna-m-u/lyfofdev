@@ -1,9 +1,9 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import Cover from "@/components/Cover.astro";
+import PostRow from "@/components/PostRow.astro";
 import { SITE } from "@/consts";
-import { projects } from "@/data/projects";
+import { writingCardImage } from "@/lib/cms/writing";
 import { getTopRepos } from "@/lib/github";
 import { getLeetcodeStats } from "@/lib/leetcode";
 
@@ -14,7 +14,6 @@ const posts = (await getCollection("writing", (p) => !p.data.draft))
   )
   .slice(0, 3);
 
-const featured = projects.filter((p) => p.featured).slice(0, 3);
 const repos = (await getTopRepos(SITE.usernames.github, 3)) ?? [];
 const leet = await getLeetcodeStats(SITE.usernames.leetcode);
 
@@ -35,83 +34,33 @@ const dateFmt = new Intl.DateTimeFormat("en", {
         class="w-12 h-12 rounded-full object-cover border-2 border-cream-200"
         loading="eager"
       />
-      <p class="eyebrow">{SITE.location} · Open to work</p>
+      <p class="eyebrow">{SITE.location} · Open to 2+ year SWE roles</p>
     </div>
     <h1 class="font-display text-5xl sm:text-7xl leading-[1.02] text-ink-900">
       Hi, I'm <span class="text-terracotta-600">Amal</span>.
     </h1>
     <p class="mt-8 max-w-2xl text-xl sm:text-2xl text-ink-700 leading-snug">
-      I'm a software engineer who likes shipping real things —
-      <span class="text-ink-900 font-medium">products, tools, infrastructure</span>
-      — and writing about how they work.
+      Software engineer with
+      <span class="text-ink-900 font-medium"> 2+ years in production</span>
+      — backends, AI pipelines, and real-time systems. I own the path from
+      design to a running service, then write up how it works.
     </p>
 
     <div class="mt-10 flex flex-wrap gap-3">
       <a href={`mailto:${SITE.email}?subject=Let's%20work%20together`} class="btn-primary"
         >Hire me</a
       >
-      <a href="/work" class="btn-ghost">See my work</a>
       <a href="/writing" class="btn-ghost">Read my writing</a>
+      <a href="/work" class="btn-ghost">See my work</a>
     </div>
   </section>
 
-  <!-- Featured work — projects only -->
-  <section class="wrap py-14 border-t border-ink-300/20">
-    <div class="flex items-end justify-between flex-wrap gap-4 mb-8">
-      <div>
-        <p class="eyebrow mb-2">Featured work</p>
-        <h2 class="font-display text-3xl sm:text-4xl">A few things I've built.</h2>
-      </div>
-      <a href="/projects" class="text-sm text-terracotta-600 no-underline hover:underline"
-        >All projects &rarr;</a
-      >
-    </div>
-
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {featured.map((p) => (
-        <a
-          href={`/projects/${p.slug}/`}
-          class="bento-cell-link p-0 overflow-hidden group"
-        >
-          <Cover
-            src={p.cover}
-            alt={p.coverAlt ?? p.name}
-            label={p.name}
-            class="aspect-[16/9] rounded-none border-0 border-b border-ink-300/30"
-          />
-          <div class="p-5">
-            <div class="flex items-center gap-2 text-xs text-ink-500 mb-2">
-              <span
-                class:list={[
-                  "inline-block h-2 w-2 rounded-full",
-                  p.status === "live"
-                    ? "bg-sage-500"
-                    : p.status === "in-progress"
-                      ? "bg-terracotta-500"
-                      : "bg-ink-300",
-                ]}
-              />
-              <span>{p.statusNote ?? p.status}</span>
-            </div>
-            <h3 class="font-display text-xl text-ink-900 group-hover:text-terracotta-600 transition-colors">
-              {p.name}
-            </h3>
-            <p class="text-sm text-ink-500 mt-1">{p.tagline}</p>
-            <div class="mt-3 flex flex-wrap gap-1.5">
-              {p.tags.slice(0, 4).map((t) => <span class="tag">{t}</span>)}
-            </div>
-          </div>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <!-- Writing — own section, list format -->
+  <!-- Writing first: the public technical work is the posts -->
   <section class="wrap py-14 border-t border-ink-300/20">
     <div class="flex items-end justify-between flex-wrap gap-4 mb-8">
       <div>
         <p class="eyebrow mb-2">Writing</p>
-        <h2 class="font-display text-3xl sm:text-4xl">Recent posts.</h2>
+        <h2 class="font-display text-3xl sm:text-4xl">Engineering notes from production.</h2>
       </div>
       <a href="/writing" class="text-sm text-terracotta-600 no-underline hover:underline"
         >All posts &rarr;</a
@@ -120,23 +69,15 @@ const dateFmt = new Intl.DateTimeFormat("en", {
 
     <ul class="divide-y divide-ink-300/20 border-y border-ink-300/20">
       {posts.map((p) => (
-        <li>
-          <a
-            href={`/writing/${p.slug}/`}
-            class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 py-5 no-underline hover:bg-cream-100/50 px-3 -mx-3 rounded-lg transition-colors"
-          >
-            <div class="flex-1">
-              <h3 class="font-display text-xl text-ink-900">{p.data.title}</h3>
-              <p class="text-sm text-ink-500 mt-1">{p.data.description}</p>
-            </div>
-            <time
-              class="text-sm text-ink-500 whitespace-nowrap"
-              datetime={p.data.publishedAt.toISOString()}
-            >
-              {dateFmt.format(p.data.publishedAt)}
-            </time>
-          </a>
-        </li>
+        <PostRow
+          href={`/writing/${p.id}/`}
+          title={p.data.title}
+          description={p.data.description}
+          datetime={p.data.publishedAt.toISOString()}
+          dateLabel={dateFmt.format(p.data.publishedAt)}
+          tags={p.data.tags}
+          image={writingCardImage(p.data)}
+        />
       ))}
     </ul>
   </section>
@@ -200,8 +141,9 @@ const dateFmt = new Intl.DateTimeFormat("en", {
         Let's build something together.
       </h2>
       <p class="mt-4 text-lg text-ink-700">
-        I'm open to full-time roles and interesting contract work. If you've got
-        something to build and want someone who'll own it end-to-end, say hi.
+        I'm looking for full-time software engineer roles that ask for 2+ years
+        — backend, AI infrastructure, or distributed systems. If that is the
+        seat, say hi.
       </p>
       <a
         href={`mailto:${SITE.email}?subject=Let's%20work%20together`}

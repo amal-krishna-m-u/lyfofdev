@@ -1,0 +1,26 @@
+---
+import { segmentRichText } from "@/lib/contentful/richtext";
+import MediaBlock from "./MediaBlock.astro";
+import CodeBlock from "./CodeBlock.astro";
+
+interface Props {
+  document: unknown;
+}
+
+const { document } = Astro.props;
+const segments = segmentRichText(document);
+---
+
+<div class="prose prose-lg max-w-none">
+  {
+    segments.map((segment) =>
+      segment.type === "html" ? (
+        <div set:html={segment.html} />
+      ) : segment.type === "code" ? (
+        <CodeBlock code={segment.code} language={segment.language} />
+      ) : (
+        <MediaBlock block={segment.block} />
+      )
+    )
+  }
+</div>

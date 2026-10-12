@@ -1,0 +1,17 @@
+---
+import { renderMarkdown } from "@/lib/cms/markdown";
+
+interface Props {
+  content: string;
+  class?: string;
+}
+
+const { content, class: className = "" } = Astro.props;
+const html = renderMarkdown(content);
+---
+
+{
+  html && (
+    <div class:list={["prose prose-lg max-w-none cms-markdown", className]} set:html={html} />
+  )
+}
