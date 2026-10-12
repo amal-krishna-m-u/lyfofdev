@@ -2,7 +2,11 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostRow from "@/components/PostRow.astro";
-import { groupBySeries, writingCardImage } from "@/lib/cms/writing";
+import {
+  groupBySeries,
+  readingMinutes,
+  writingCardImage,
+} from "@/lib/cms/writing";
 
 const posts = (await getCollection("writing", (p) => !p.data.draft)).sort(
   (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
@@ -11,10 +15,28 @@ const linkedinPosts = (await getCollection("linkedinPosts")).filter((p) =>
   /^https:\/\/(www\.)?linkedin\.com\//.test(p.data.url)
 );
 const articles = await getCollection("articles");
-const seriesGroups = groupBySeries(posts);
+
+const minutesById = new Map(
+  posts.map((p) => [p.id, readingMinutes(p.body ?? "")])
+);
+const seriesGroups = groupBySeries(posts).map((group) => {
+  const items = group.posts.map((p) => ({
+    post: p,
+    minutes: minutesById.get(p.id) ?? 1,
+    image: writingCardImage(p.data),
+  }));
+  return {
+    ...group,
+    items,
+    totalMinutes: items.reduce((sum, item) => sum + item.minutes, 0),
+    cover: items[0]?.image,
+  };
+});
 const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort((a, b) =>
   a.localeCompare(b)
 );
+const sliderMin = 1;
+const sliderMax = Math.max(20, ...minutesById.values());
 
 const dateFmt = new Intl.DateTimeFormat("en", {
   year: "numeric",
@@ -29,103 +51,227 @@ const dateFmt = new Intl.DateTimeFormat("en", {
 >
   <section class="wrap pt-20 pb-10">
     <p class="eyebrow mb-6">Writing</p>
-    <h1 class="font-display text-5xl sm:text-6xl text-ink-900 leading-[1.05]">
+    <h1 class="font-display text-4xl sm:text-6xl text-ink-900 leading-[1.05] text-balance">
       Thinking out loud.
     </h1>
-    <p class="mt-6 max-w-2xl text-lg text-ink-700">
+    <p class="mt-6 max-w-2xl text-lg text-ink-700 text-pretty">
       Essays and notes on engineering, systems, and the things I'm building.
     </p>
   </section>
 
-  {
-    seriesGroups.length > 0 && (
-      <section class="wrap py-10 border-t border-ink-300/20">
-        <h2 class="font-display text-3xl mb-2">Series</h2>
-        <p class="text-ink-500 mb-8 max-w-2xl">
-          Start here if you want the long read in order.
-        </p>
-        {seriesGroups.map((group) => (
-          <div data-series-group class="mb-10 last:mb-0">
-            <p class="eyebrow mb-2">{group.id}</p>
-            <h3 class="font-display text-2xl text-ink-900">{group.title}</h3>
-            {group.blurb && (
-              <p class="mt-2 max-w-2xl text-ink-700">{group.blurb}</p>
-            )}
-            <ol class="mt-6 divide-y divide-ink-300/20 border-y border-ink-300/20">
-              {group.posts.map((p, i) => (
-                <li
-                  data-filter-item
-                  data-list="series"
-                  data-tags={p.data.tags.join("|")}
-                  data-series={p.data.series ?? ""}
-                >
-                  <a
-                    href={`/writing/${p.id}/`}
-                    class="group flex gap-4 sm:gap-6 py-5 no-underline px-2 -mx-2 rounded-lg hover:bg-cream-100/50 transition-colors"
-                  >
-                    <span class="font-display text-2xl text-terracotta-600 w-10 shrink-0 tabular-nums">
-                      {String(p.data.seriesOrder ?? i + 1).padStart(2, "0")}
-                    </span>
-                    <span class="min-w-0">
-                      <span class="font-display text-xl text-ink-900 group-hover:text-terracotta-600 transition-colors">
-                        {p.data.title}
-                      </span>
-                      <span class="block text-ink-500 mt-1">{p.data.description}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
-      </section>
-    )
-  }
-
-  <section class="wrap py-10">
-    <h2 class="font-display text-3xl mb-6">Posts</h2>
-    {
-      tags.length > 0 && (
-        <div
-          class="flex flex-wrap gap-2 mb-6"
-          role="group"
-          aria-label="Filter posts by tag"
-        >
-          <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">
-            All
-          </button>
-          {tags.map((t) => (
+  <section class="wrap pb-10">
+    <div
+      class="rounded-2xl border border-ink-300/30 bg-cream-50/60 p-4 sm:p-5 backdrop-blur-sm"
+    >
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p class="eyebrow mb-3">View</p>
+          <div class="view-toggle" role="tablist" aria-label="Writing view">
             <button
               type="button"
-              class="filter-chip"
-              data-filter={t}
-              aria-pressed="false"
+              role="tab"
+              id="tab-series"
+              data-view="series"
+              aria-selected="true"
+              aria-controls="view-series"
             >
-              {t}
+              Series
             </button>
-          ))}
+            <button
+              type="button"
+              role="tab"
+              id="tab-all"
+              data-view="all"
+              aria-selected="false"
+              aria-controls="view-all"
+            >
+              All
+            </button>
+          </div>
         </div>
-      )
-    }
-    <p id="filter-empty" class="text-ink-500 mb-4" hidden>
-      No posts with that tag.
-    </p>
-    <ul id="post-list" class="divide-y divide-ink-300/20 border-y border-ink-300/20">
+
+        <div class="min-w-0 flex-1 lg:max-w-xl">
+          <p class="eyebrow mb-3">Read time</p>
+          <div class="read-range" data-read-range>
+            <p class="text-sm text-ink-500 tabular-nums" data-read-label>Any length</p>
+            <div class="read-range-track mt-3">
+              <div class="read-range-rail"></div>
+              <div class="read-range-fill" data-read-fill style="left: 0; width: 100%"></div>
+              <input
+                type="range"
+                data-read-min
+                min={sliderMin}
+                max={sliderMax}
+                value={sliderMin}
+                step="1"
+                aria-label="Minimum read time in minutes"
+              />
+              <input
+                type="range"
+                data-read-max
+                min={sliderMin}
+                max={sliderMax}
+                value={sliderMax}
+                step="1"
+                aria-label="Maximum read time in minutes"
+              />
+            </div>
+            <div class="mt-1 flex justify-between text-xs text-ink-500 tabular-nums">
+              <span>{sliderMin} min</span>
+              <span>{sliderMax} min</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {
-        posts.map((p) => (
-          <PostRow
-            href={`/writing/${p.id}/`}
-            title={p.data.title}
-            description={p.data.description}
-            datetime={p.data.publishedAt.toISOString()}
-            dateLabel={dateFmt.format(p.data.publishedAt)}
-            tags={p.data.tags}
-            series={p.data.series}
-            image={writingCardImage(p.data)}
-          />
-        ))
+        tags.length > 0 && (
+          <div class="mt-6 pt-6 border-t border-ink-300/20">
+            <p class="eyebrow mb-3">Tags</p>
+            <div
+              class="flex flex-wrap gap-2"
+              role="group"
+              aria-label="Filter by tag"
+            >
+              <button
+                type="button"
+                class="filter-chip"
+                data-tag-filter="all"
+                aria-pressed="true"
+              >
+                All
+              </button>
+              {tags.map((t) => (
+                <button
+                  type="button"
+                  class="filter-chip"
+                  data-tag-filter={t}
+                  aria-pressed="false"
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
       }
-    </ul>
+    </div>
+
+    <p id="filter-empty" class="text-ink-500 mt-8" hidden>
+      No posts match those filters.
+    </p>
+
+    <div
+      id="view-series"
+      data-view-panel="series"
+      role="tabpanel"
+      aria-labelledby="tab-series"
+      class="mt-10"
+    >
+      {
+        seriesGroups.length > 0 ? (
+          <div class="grid gap-6">
+            {seriesGroups.map((group) => (
+              <article
+                data-series-group
+                class="w-full min-w-0 rounded-2xl border border-ink-300/30 bg-cream-50/60 p-5 sm:p-7 backdrop-blur-sm"
+              >
+                <header class="flex flex-row gap-4 sm:gap-6 items-start">
+                  {group.cover && (
+                    <img
+                      src={group.cover.src}
+                      alt=""
+                      width="384"
+                      height="216"
+                      loading="lazy"
+                      decoding="async"
+                      class="aspect-video w-24 sm:w-40 shrink-0 rounded-xl border border-ink-300/30 bg-cream-100 object-cover"
+                    />
+                  )}
+                  <div class="min-w-0 flex-1">
+                    <p class="eyebrow mb-2">{group.id}</p>
+                    <h2 class="font-display text-2xl sm:text-3xl text-ink-900">
+                      {group.title}
+                    </h2>
+                    {group.blurb && (
+                      <p class="mt-2 text-ink-700 max-w-2xl text-pretty">{group.blurb}</p>
+                    )}
+                    <p class="mt-3 text-sm text-ink-500">
+                      {group.items.length} {group.items.length === 1 ? "part" : "parts"}
+                      {" · "}
+                      {group.totalMinutes} min
+                    </p>
+                  </div>
+                </header>
+                <ol class="mt-6 divide-y divide-ink-300/20 border-t border-ink-300/20">
+                  {group.items.map((item, i) => (
+                    <li
+                      data-filter-item
+                      data-view-item="series"
+                      data-tags={item.post.data.tags.join("|")}
+                      data-series={item.post.data.series ?? ""}
+                      data-minutes={item.minutes}
+                    >
+                      <a
+                        href={`/writing/${item.post.id}/`}
+                        class="group flex gap-4 sm:gap-5 py-4 no-underline rounded-lg hover:bg-cream-100/50 px-2 -mx-2 transition-colors"
+                      >
+                        <span class="font-display text-xl text-terracotta-600 w-8 shrink-0 tabular-nums pt-0.5">
+                          {String(item.post.data.seriesOrder ?? i + 1).padStart(2, "0")}
+                        </span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block font-display text-lg sm:text-xl text-ink-900 group-hover:text-terracotta-600 transition-colors">
+                            {item.post.data.title}
+                          </span>
+                          <span class="mt-1 block text-sm text-ink-500 line-clamp-2">
+                            {item.post.data.description}
+                          </span>
+                          <span class="mt-1 block text-sm text-ink-500 sm:hidden">
+                            {item.minutes} min
+                          </span>
+                        </span>
+                        <span class="hidden sm:block text-sm text-ink-500 whitespace-nowrap pt-1">
+                          {item.minutes} min
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p class="text-ink-500">No series yet. Switch to All to browse posts.</p>
+        )
+      }
+    </div>
+
+    <div
+      id="view-all"
+      data-view-panel="all"
+      role="tabpanel"
+      aria-labelledby="tab-all"
+      class="mt-10"
+      hidden
+    >
+      <ul class="divide-y divide-ink-300/20 border-y border-ink-300/20">
+        {
+          posts.map((p) => (
+            <PostRow
+              href={`/writing/${p.id}/`}
+              title={p.data.title}
+              description={p.data.description}
+              datetime={p.data.publishedAt.toISOString()}
+              dateLabel={dateFmt.format(p.data.publishedAt)}
+              tags={p.data.tags}
+              series={p.data.series}
+              minutes={minutesById.get(p.id)}
+              image={writingCardImage(p.data)}
+            />
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
   {
@@ -182,40 +328,138 @@ const dateFmt = new Intl.DateTimeFormat("en", {
 </BaseLayout>
 
 <script>
-  function applyFilter(value: string) {
-    const chips = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
-    const rows = document.querySelectorAll<HTMLElement>("[data-filter-item]");
-    chips.forEach((c) =>
-      c.setAttribute("aria-pressed", String(c.dataset.filter === value))
-    );
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-view]")];
+  const panels = [...document.querySelectorAll<HTMLElement>("[data-view-panel]")];
+  const tagChips = [...document.querySelectorAll<HTMLButtonElement>("[data-tag-filter]")];
+  const items = [...document.querySelectorAll<HTMLElement>("[data-filter-item]")];
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-series-group]")];
+  const empty = document.getElementById("filter-empty");
+  const minInput = document.querySelector<HTMLInputElement>("[data-read-min]");
+  const maxInput = document.querySelector<HTMLInputElement>("[data-read-max]");
+  const fill = document.querySelector<HTMLElement>("[data-read-fill]");
+  const label = document.querySelector<HTMLElement>("[data-read-label]");
+  const boundMin = Number(minInput?.min ?? 1);
+  const boundMax = Number(maxInput?.max ?? 20);
 
-    let listVisible = 0;
-    rows.forEach((row) => {
+  function currentView() {
+    return tabs.find((t) => t.getAttribute("aria-selected") === "true")?.dataset.view ?? "series";
+  }
+
+  function currentTag() {
+    return tagChips.find((c) => c.getAttribute("aria-pressed") === "true")?.dataset.tagFilter ?? "all";
+  }
+
+  function currentRange() {
+    let min = Number(minInput?.value ?? boundMin);
+    let max = Number(maxInput?.value ?? boundMax);
+    if (min > max) [min, max] = [max, min];
+    return { min, max };
+  }
+
+  function setView(view: string) {
+    tabs.forEach((tab) => {
+      const on = tab.dataset.view === view;
+      tab.setAttribute("aria-selected", String(on));
+    });
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.viewPanel !== view;
+    });
+  }
+
+  function setTag(tag: string) {
+    tagChips.forEach((chip) => {
+      chip.setAttribute("aria-pressed", String(chip.dataset.tagFilter === tag));
+    });
+  }
+
+  function updateRangeUi() {
+    if (!minInput || !maxInput || !fill || !label) return;
+    let min = Number(minInput.value);
+    let max = Number(maxInput.value);
+    if (min > max) {
+      if (document.activeElement === minInput) maxInput.value = String(min);
+      else minInput.value = String(max);
+      min = Number(minInput.value);
+      max = Number(maxInput.value);
+    }
+    const span = boundMax - boundMin || 1;
+    const left = ((min - boundMin) / span) * 100;
+    const right = ((max - boundMin) / span) * 100;
+    fill.style.left = `${left}%`;
+    fill.style.width = `${Math.max(0, right - left)}%`;
+    label.textContent =
+      min === boundMin && max === boundMax ? "Any length" : `${min}–${max} min`;
+  }
+
+  function apply() {
+    const view = currentView();
+    const tag = currentTag();
+    const { min, max } = currentRange();
+    setView(view);
+    updateRangeUi();
+
+    items.forEach((row) => {
       const tags = (row.dataset.tags ?? "").split("|").filter(Boolean);
-      const series = row.dataset.series ?? "";
-      const show = value === "all" || tags.includes(value) || series === value;
-      row.hidden = !show;
-      if (show && row.dataset.list === "posts") listVisible += 1;
+      const minutes = Number(row.dataset.minutes || 0);
+      const tagOk = tag === "all" || tags.includes(tag);
+      const timeOk = minutes >= min && minutes <= max;
+      row.hidden = !(tagOk && timeOk);
     });
 
-    const empty = document.getElementById("filter-empty");
-    if (empty) empty.hidden = listVisible > 0;
-
-    document.querySelectorAll<HTMLElement>("[data-series-group]").forEach((group) => {
+    groups.forEach((group) => {
       const any = group.querySelectorAll("[data-filter-item]:not([hidden])").length > 0;
       group.hidden = !any;
     });
 
+    const panel = document.querySelector<HTMLElement>(`[data-view-panel="${view}"]`);
+    const visible = panel
+      ? panel.querySelectorAll("[data-filter-item]:not([hidden])").length
+      : 0;
+    if (empty) empty.hidden = visible > 0;
+    if (panel) panel.hidden = visible === 0;
+
     const url = new URL(location.href);
-    if (value === "all") url.searchParams.delete("tag");
-    else url.searchParams.set("tag", value);
+    url.searchParams.set("view", view);
+    if (tag === "all") url.searchParams.delete("tag");
+    else url.searchParams.set("tag", tag);
+    if (min === boundMin) url.searchParams.delete("tmin");
+    else url.searchParams.set("tmin", String(min));
+    if (max === boundMax) url.searchParams.delete("tmax");
+    else url.searchParams.set("tmax", String(max));
     history.replaceState({}, "", url);
   }
 
-  document.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((chip) => {
-    chip.addEventListener("click", () => applyFilter(chip.dataset.filter || "all"));
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      setView(tab.dataset.view || "series");
+      apply();
+    });
+  });
+  tagChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      setTag(chip.dataset.tagFilter || "all");
+      apply();
+    });
+  });
+  minInput?.addEventListener("input", apply);
+  maxInput?.addEventListener("input", apply);
+  minInput?.addEventListener("pointerdown", () => {
+    if (minInput) minInput.style.zIndex = "4";
+    if (maxInput) maxInput.style.zIndex = "2";
+  });
+  maxInput?.addEventListener("pointerdown", () => {
+    if (maxInput) maxInput.style.zIndex = "4";
+    if (minInput) minInput.style.zIndex = "2";
   });
 
-  const start = new URLSearchParams(location.search).get("tag") || "all";
-  applyFilter(start);
+  const params = new URLSearchParams(location.search);
+  const startView = params.get("view") === "all" ? "all" : "series";
+  const startTag = params.get("tag") || "all";
+  const startMin = Number(params.get("tmin") ?? boundMin);
+  const startMax = Number(params.get("tmax") ?? boundMax);
+  if (minInput) minInput.value = String(Math.min(boundMax, Math.max(boundMin, startMin)));
+  if (maxInput) maxInput.value = String(Math.min(boundMax, Math.max(boundMin, startMax)));
+  setView(startView);
+  setTag(tagChips.some((c) => c.dataset.tagFilter === startTag) ? startTag : "all");
+  apply();
 </script>

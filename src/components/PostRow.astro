@@ -7,17 +7,29 @@ interface Props {
   dateLabel: string;
   tags?: string[];
   series?: string;
+  minutes?: number;
   image?: { src: string; alt: string };
 }
 
-const { href, title, description, datetime, dateLabel, tags = [], series, image } = Astro.props;
+const {
+  href,
+  title,
+  description,
+  datetime,
+  dateLabel,
+  tags = [],
+  series,
+  minutes,
+  image,
+} = Astro.props;
 ---
 
 <li
   data-filter-item
-  data-list="posts"
+  data-view-item="all"
   data-tags={tags.join("|")}
   data-series={series ?? ""}
+  data-minutes={minutes ?? ""}
 >
   <a
     href={href}
@@ -51,8 +63,13 @@ const { href, title, description, datetime, dateLabel, tags = [], series, image 
         )
       }
     </div>
-    <time class="text-sm text-ink-500 whitespace-nowrap sm:pt-1" datetime={datetime}>
-      {dateLabel}
-    </time>
+    <div class="text-sm text-ink-500 whitespace-nowrap sm:pt-1 sm:text-right">
+      <time datetime={datetime}>{dateLabel}</time>
+      {
+        minutes != null && (
+          <p class="mt-0.5">{minutes} min read</p>
+        )
+      }
+    </div>
   </a>
 </li>

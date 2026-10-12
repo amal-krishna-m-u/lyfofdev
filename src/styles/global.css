@@ -205,6 +205,106 @@
     @apply border-terracotta-500 bg-terracotta-500/10 text-terracotta-600;
   }
 
+  .view-toggle {
+    display: inline-flex;
+    padding: 0.2rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--ink-300) / 0.4);
+    background: rgb(var(--cream-100) / 0.55);
+    backdrop-filter: blur(10px);
+  }
+
+  .view-toggle button {
+    @apply rounded-full px-4 py-1.5 text-sm font-medium text-ink-700 transition-colors;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .view-toggle button[aria-selected="true"] {
+    background: rgb(var(--terracotta-500));
+    color: rgb(var(--cream-50));
+  }
+
+  .read-range-track {
+    position: relative;
+    height: 1.75rem;
+    margin-inline: 0.4rem;
+  }
+
+  .read-range-rail,
+  .read-range-fill {
+    position: absolute;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    border-radius: 9999px;
+  }
+
+  .read-range-rail {
+    left: 0;
+    right: 0;
+    background: rgb(var(--ink-300) / 0.35);
+  }
+
+  .read-range-fill {
+    background: rgb(var(--terracotta-500));
+  }
+
+  .read-range-track input[type="range"] {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: 0;
+    height: 1.75rem;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .read-range-track input[data-read-min] {
+    z-index: 3;
+  }
+
+  .read-range-track input[data-read-max] {
+    z-index: 2;
+  }
+
+  .read-range-track input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: transparent;
+  }
+
+  .read-range-track input[type="range"]::-moz-range-track {
+    height: 4px;
+    background: transparent;
+    border: none;
+  }
+
+  .read-range-track input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: auto;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 9999px;
+    background: rgb(var(--cream-50));
+    border: 2px solid rgb(var(--terracotta-500));
+    box-shadow: 0 1px 2px rgb(var(--ink-900) / 0.18);
+    cursor: pointer;
+  }
+
+  .read-range-track input[type="range"]::-moz-range-thumb {
+    pointer-events: auto;
+    width: 1.15rem;
+    height: 1.15rem;
+    border: 2px solid rgb(var(--terracotta-500));
+    border-radius: 9999px;
+    background: rgb(var(--cream-50));
+    cursor: pointer;
+  }
+
   .logo-lockup {
     display: inline-flex;
     align-items: center;

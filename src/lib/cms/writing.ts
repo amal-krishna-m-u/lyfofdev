@@ -10,6 +10,20 @@ export const SERIES_COPY: Record<string, { title: string; blurb: string }> = {
   },
 };
 
+const WORDS_PER_MINUTE = 200;
+
+export function readingMinutes(source: string, wpm = WORDS_PER_MINUTE): number {
+  const withoutFm = source.startsWith("---")
+    ? source.replace(/^---[\s\S]*?---\n/, "")
+    : source;
+  const words = withoutFm.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / wpm));
+}
+
+export function formatReadTime(minutes: number): string {
+  return `${minutes} min read`;
+}
+
 export function groupBySeries(posts: CollectionEntry<"writing">[]) {
   const map = new Map<string, CollectionEntry<"writing">[]>();
   for (const p of posts) {
