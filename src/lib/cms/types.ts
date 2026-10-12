@@ -72,6 +72,8 @@ export interface WritingPost {
   publishedAt: Date;
   updatedAt?: Date;
   tags: string[];
+  series?: string;
+  seriesOrder?: number;
   cardImage?: CardImage;
   canonicalUrl?: string;
   crossposted: CrossPost[];

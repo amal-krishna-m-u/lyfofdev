@@ -193,6 +193,18 @@
     @apply inline-block rounded-full border border-ink-300/40 bg-cream-100/60 px-2.5 py-0.5 text-xs text-ink-500;
   }
 
+  .filter-chip {
+    @apply tag cursor-pointer bg-transparent no-underline transition-colors;
+  }
+
+  .filter-chip:hover {
+    @apply border-terracotta-500/60 text-ink-900;
+  }
+
+  .filter-chip[aria-pressed="true"] {
+    @apply border-terracotta-500 bg-terracotta-500/10 text-terracotta-600;
+  }
+
   .logo-lockup {
     display: inline-flex;
     align-items: center;

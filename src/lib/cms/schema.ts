@@ -39,6 +39,8 @@ export const writingSchema = z.object({
   updatedAt: z.coerce.date().optional(),
   draft: z.boolean().default(false),
   tags: z.array(z.string()).default([]),
+  series: z.string().optional(),
+  seriesOrder: z.number().int().positive().optional(),
   coverImage: z.string().optional(),
   coverAlt: z.string().optional(),
   cardImage: cardImageSchema.optional(),

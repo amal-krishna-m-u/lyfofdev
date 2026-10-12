@@ -52,7 +52,7 @@ const dateFmt = new Intl.DateTimeFormat("en", {
           post.data.tags.length > 0 && (
             <div class="flex flex-wrap gap-1.5">
               {post.data.tags.map((t) => (
-                <span class="tag">{t}</span>
+                <a href={`/writing/?tag=${encodeURIComponent(t)}`} class="tag no-underline hover:border-terracotta-500 hover:text-terracotta-600">{t}</a>
               ))}
             </div>
           )

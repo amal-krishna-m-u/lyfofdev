@@ -1,8 +1,10 @@
 ---
 title: "Your position gapped while you were offline: liquidation fairness via offline replay"
-description: "A user's phone screen is off for 8 minutes. A goal is scored. Their leveraged position should have been liquidated. At what price do you liquidate it? Built for a virtual match-day market, with two separate postscripts: what I'd change for this use case, and what I'd change for a fintech."
+description: "A phone is off for eight minutes. A goal gaps the price. Their position should have died. At what price do you close it?"
 publishedAt: 2026-10-07
 tags: ["Go", "Fintech", "Trading Systems", "Risk Engines", "FTL"]
+series: "FTL"
+seriesOrder: 4
 coverImage: "/images/blog/covers/margin-engine.jpg"
 coverAlt: "A phone face-down beside a price tape with a sudden gap and an hourglass"
 crossposted: []
@@ -10,19 +12,19 @@ crossposted: []
 
 > Part 4 of a 4-part series on engineering FTL, a live football trading platform with leveraged CFD-style positions. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`marginlite`) is in preparation.
 
-This engine is for that product: a **virtual** match-day market with leveraged CFD-style positions. In-game currency, footballer shares, phones locking mid-game, a goal that gaps a footballer. Every choice below — a pure `cascadeWashouts`, Redis `last_seen`, write-behind ticks, a 10s throttle, a 5-minute sweeper, washout at the breach-tick — is the right trade-off for that workload.
+A user opens a leveraged position at 55. Then the phone goes in a pocket. WhatsApp, lock screen, whatever. Eight minutes later a goal is scored, the footballer gaps to 31, and their margin blows through the line. *They never saw it happen.*
 
-Two separate answers sit at the end of this post. [What I would do differently for this use case](#what-i-would-do-differently-for-this-use-case) is a second build of the same virtual market. [What I would do differently for a fintech](#what-i-would-do-differently-for-a-fintech) is the design I would take in if a washout were a legal fill.
+That is FTL: a **virtual** match-day market with CFD-style positions. In-game coins, footballer shares, phones locking mid-game.
 
-A user opens a leveraged position at 55. Their phone screen goes off — WhatsApp, lock screen, whatever. Eight minutes later a goal is scored, the price gaps to 31, and their margin level blows through the liquidation threshold. *They never saw it happen.*
+This post is how we liquidate that position fairly. At the end: [what I'd change for this game](#what-i-would-do-differently-for-this-use-case), and [what I'd change if a washout were real money](#what-i-would-do-differently-for-a-fintech).
 
-Now they reopen the app. Here's the question that defines whether your platform is fair or a casino:
+Now they reopen the app. Here's the question that decides whether the platform is fair or a casino:
 
-**At what price do you liquidate their position — the price *now*, or the price at the moment of breach?**
+**At what price do you close them? The price *now*, or the price at the moment they actually went under?**
 
-Liquidating at the current price means the platform ate the gap on their behalf — if the price bounced back in those 8 minutes, they were liquidated on a phantom loss. Not liquidating at all means a position that *should* have died is still open, running on equity that doesn't exist. Every leveraged product — CFDs, perpetuals, prediction markets — has this problem, and most systems quietly solve it wrong by doing whichever of the two wrong things is easier.
+Liquidating at the current price means the platform ate the gap on their behalf. If the price bounced back in those 8 minutes, they were liquidated on a phantom loss. Not liquidating at all means a position that *should* have died is still open, running on equity that doesn't exist. Every leveraged product (CFDs, perpetuals, prediction markets) has this problem, and most systems quietly solve it wrong by doing whichever of the two wrong things is easier.
 
-Our answer: **replay the offline window.** When the user reconnects, we re-simulate every price tick they missed against their open positions, and liquidate at the *breach-tick* price — the price at the exact moment their margin level actually crossed the threshold.
+Our answer: **rewind the tape they missed.** When the user reconnects, we re-simulate every price tick they didn't see, against their open positions, and liquidate at the *breach-tick* price. The price at the exact moment their margin level actually crossed the threshold.
 
 ## The margin model, in one function
 
@@ -33,7 +35,7 @@ margin_level = equity / used_margin × 100
 equity       = balance + Σ unrealized PnL across open positions
 ```
 
-Cross below the margin-call threshold: warn. Cross below the washout threshold (50%): force-close positions until the level recovers. The decision core is a pure function — no I/O, no side effects:
+Cross below the margin-call threshold: warn. Cross below the washout threshold (50%): force-close positions until the level recovers. The decision core is a pure function. No I/O, no side effects:
 
 ```go
 func cascadeWashouts(userID string, balance float64, lives []live) (MarginState, bool, []WashoutStep) {
@@ -69,11 +71,11 @@ func cascadeWashouts(userID string, balance float64, lives []live) (MarginState,
 
 Three design choices in there that each earn their place:
 
-**Cascade, not single-shot.** One washout might not be enough — if the loss was catastrophic, closing the worst position may still leave the level below 50%. The loop closes the next-worst, recomputing equity each time, until the level recovers or nothing is left.
+**Cascade, not single-shot.** One washout might not be enough. If the loss was catastrophic, closing the worst position may still leave the level below 50%. The loop closes the next-worst, recomputing equity each time, until the level recovers or nothing is left. Like paying off the most expensive bill first so you get back above water with the fewest sales.
 
-**Worst-first is a fairness policy, not an implementation detail.** Closing the biggest loser recovers the most equity per close, so the cascade is *shortest possible* — the user loses the fewest positions that the math allows. An arbitrary close order would liquidate positions that didn't need to die.
+**Worst-first is a fairness policy, not an implementation detail.** Closing the biggest loser recovers the most equity per close, so the cascade is *shortest possible*. The user loses the fewest positions that the math allows. An arbitrary close order would liquidate positions that didn't need to die.
 
-**Deterministic tiebreaks.** The stable sort falls back to position ID, so the same inputs always produce the same washout order — on the live path, in tests, and (this is the critical one) in the replay.
+**Deterministic tiebreaks.** The stable sort falls back to position ID, so the same inputs always produce the same washout order. On the live path, in tests, and (this is the critical one) in the replay.
 
 ## Pure core, thin shell
 
@@ -105,47 +107,47 @@ func (s *Service) ReplayLastSeen(ctx context.Context, userID string) ([]WashoutS
 
 The replayed washout steps carry a `BreachTime`, and the executor closes each position **at the price on that historical tick**. The user's app opens, the replay completes within ~1 second, and the ledger says what would have happened if they'd been watching. No phantom losses from post-gap bounces, no zombie positions running on dead equity.
 
-A bug from production worth admitting: the first version filtered replay candidates with `OpenedAt < window_end` — which wrongly admitted positions opened *mid-window* (during the user's disconnection!). Replaying those against a balance that doesn't reflect their opening produced garbage washouts. The correct filter is `OpenedAt <= window_start`. Small bug, big fairness consequence — position-set selection deserves the same scrutiny as the math.
+A bug from production worth admitting: the first version filtered replay candidates with `OpenedAt < window_end`, which wrongly admitted positions opened *mid-window* (during the user's disconnection!). Replaying those against a balance that doesn't reflect their opening produced garbage washouts. The correct filter is `OpenedAt <= window_start`. Small bug, big fairness consequence. Position-set selection deserves the same scrutiny as the math.
 
 The same replay runs as `ReplayUsersAtFT` before full-time liquidation, so the end-of-match snapshot only sees positions that would genuinely have survived their offline windows.
 
 ## The edges: throttles, backstops, and users who never come back
 
-The live path evaluates margin on every price tick for users holding that instrument — but a naive "evaluate on every tick" burns Redis with redundant work, and one washout cascade could re-trigger itself in a loop. Three guards:
+The live path evaluates margin on every price tick for users holding that instrument. A naive "evaluate on every tick" burns Redis with redundant work, and one washout cascade could re-trigger itself in a loop. Three guards:
 
-1. **Per-user 10s throttle** — a Redis `SET NX` key per user; evaluation skips if one ran <10s ago. A goal moving the price 30% doesn't need 50 evaluations in the same second; one washout cascade handles it.
-2. **5-minute backstop sweeper** — catches users who never reconnect. If someone's last evaluation is stale and they hold open positions, the sweeper replays their window server-side. Fairness can't depend on the user's app coming back online.
-3. **Margin-call cooldown (30 min)** — one notification per cascade episode, not one per tick below the warning threshold.
+1. **Per-user 10s throttle.** A Redis `SET NX` key per user; evaluation skips if one ran <10s ago. A goal moving the price 30% doesn't need 50 evaluations in the same second; one washout cascade handles it.
+2. **5-minute backstop sweeper.** Catches users who never reconnect. If someone's last evaluation is stale and they hold open positions, the sweeper replays their window server-side. Fairness can't depend on the user's app coming back online.
+3. **Margin-call cooldown (30 min).** One notification per cascade episode, not one per tick below the warning threshold.
 
-Performance is a non-issue at honest scale: the replay is O(T × P²) worst case, but for a typical user (5 positions, ~1 tick/sec, 5-minute offline window ≈ 300 ticks) that's ~7.5K operations — microseconds of work for a fairness guarantee most platforms don't offer.
+Performance is a non-issue at honest scale: the replay is O(T × P²) worst case, but for a typical user (5 positions, ~1 tick/sec, 5-minute offline window ≈ 300 ticks) that's ~7.5K operations. Microseconds of work for a fairness guarantee most platforms don't offer.
 
 ## Why this matters beyond football
 
-Strip the sport out and this is the architecture of any leveraged product where users go offline: **the risk engine must be a pure, deterministic function of state, and "state" must be reconstructable for any past window.** That requires:
+Strip the sport out and this is any leveraged product where people put the phone down: **the risk engine must be a pure, deterministic function of state, and "state" must be reconstructable for any past window.** That requires:
 
-- Price history persisted per tick (our `price_ticks` table — which the write-behind flusher from part 3 fills).
-- Edge hooks on connection lifecycle (`0→1` and `1→0` transitions, fired once per *user*, not per tab — multi-device users taught us that the hard way).
+- Price history persisted per tick (our `price_ticks` table, which the write-behind flusher from part 3 fills).
+- Edge hooks on connection lifecycle (`0→1` and `1→0` transitions, fired once per *user*, not per tab. Multi-device users taught us that the hard way).
 - Breach-price honesty in the washout executor.
 
-The general pattern — offline-window replay with breach-price liquidation — is rare even in commercial trading platforms. A public `marginlite` skeleton (evaluator, cascade, tick-replay) is in preparation. The production FTL source stays with the client.
+The general pattern, offline-window replay with breach-price liquidation, is rare even in commercial trading platforms. A public `marginlite` skeleton (evaluator, cascade, tick-replay) is in preparation. The production FTL source stays with the client.
 
 ## What I would do differently for this use case
 
-This section is a second build of the same product: virtual CFDs, Redis `last_seen`, reconnect replay, 10s throttle, 5-minute sweeper, **breach-tick** honesty. Preparing a public skeleton of this engine (`marginlite`) forced a re-read of every line. The production FTL code stays with the client. The pure core, the thin shell, and the `OpenedAt` confession stay. Re-reading with fresh eyes found four things I'd change on this workload:
+Same game. Same virtual CFDs. Same "close them at the moment they went under." Re-reading this for a public `marginlite` skeleton, I'd keep the pure core, the thin shell, and the `OpenedAt` confession. I'd change four things around the clocks.
 
-**One liquidation movie for connected and disconnected users.** Live holders run on every price tick, then a 10s `SET NX` skip. Offline users get tick-by-tick `ReplayLastSeen` at the breach price. Users who never return wait on the 5-minute sweeper. That is three clocks. The people watching the goal can get throttled "now"; the people who locked the phone get the first-breach tick. I would make **server-side evaluation of all holders** the primary path, independent of WebSocket presence, and record the breach (instrument, price, `BreachTime`, position set, equity) **at decision time**. Replay becomes catch-up and verification, not the only accurate movie. Keep 10s `SET NX` as a notification and re-entry throttle if Redis must be saved; do not let it skip the first tick that crossed 50%. A 30% goal spike still gets one cascade — I would fire that cascade on the goal, or on the first tick that crossed the line, so the price it sees *is* the breach-tick. Realizing PnL does not change equity (`balance += worst.pnl` and drop the live); the ratio recovers by freeing **used margin**, so I would close largest used-margin first, or keep worst-PnL as a product rule — not as "shortest" — and tiebreak on rounded PnL (the same two-decimal formula the series already uses), then `row.ID`.
+**One movie for people watching and people whose phone is off.** Live holders run on every price tick, then a 10s `SET NX` skip. Offline users get tick-by-tick `ReplayLastSeen` at the breach price. Users who never return wait on the 5-minute sweeper. That is three clocks. The people watching the goal can get throttled "now"; the people who locked the phone get the first-breach tick. I would make **server-side evaluation of all holders** the primary path, independent of WebSocket presence, and record the breach (instrument, price, `BreachTime`, position set, equity) **at decision time**. Replay becomes catch-up and verification, not the only accurate movie. Keep 10s `SET NX` as a notification and re-entry throttle if Redis must be saved; do not let it skip the first tick that crossed 50%. A 30% goal spike still gets one cascade. I would fire that cascade on the goal, or on the first tick that crossed the line, so the price it sees *is* the breach-tick. Realizing PnL does not change equity (`balance += worst.pnl` and drop the live); the ratio recovers by freeing **used margin**, so I would close largest used-margin first, or keep worst-PnL as a product rule, not as "shortest", and tiebreak on rounded PnL (the same two-decimal formula the series already uses), then `row.ID`.
 
-**Treat `(last_seen, price_ticks, as-of book)` as risk inputs.** The window is Redis `last_seen:{userID}` millis versus `time.Now()`. Ticks are supposed to come from [part 3](/writing/crash-safe-write-behind/)'s flusher; the published contract there is coalesced latest-hash, not a tape. I would depend on the **second-build tick tape** from that postscript — a Redis list or stream drained into `price_ticks`, still write-behind — not on dirty-set snapshots. Pin `last_seen` against eviction (`noeviction`, same instinct as part 1's `idem:*`). Bound the window to sweeper cadence, and refuse a walk from a stale or zero key. I would not treat a missing stamp as epoch. Share a per-position washout idempotency key so sweeper ∩ reconnect cannot double-apply through the normal close path. Advance `last_seen` / `last_replayed_to` after success. One clock: hub/server event time, not Redis millis versus process `Now()`.
+**Treat `(last_seen, price_ticks, as-of book)` as risk inputs.** The window is Redis `last_seen:{userID}` millis versus `time.Now()`. Ticks are supposed to come from [part 3](/writing/crash-safe-write-behind/)'s flusher; the published contract there is coalesced latest-hash, not a tape. I would depend on the **second-build tick tape** from that postscript, a Redis list or stream drained into `price_ticks`, still write-behind, not on dirty-set snapshots. Pin `last_seen` against eviction (`noeviction`, same instinct as part 1's `idem:*`). Bound the window to sweeper cadence, and refuse a walk from a stale or zero key. I would not treat a missing stamp as epoch. Share a per-position washout idempotency key so sweeper ∩ reconnect cannot double-apply through the normal close path. Advance `last_seen` / `last_replayed_to` after success. One clock: hub/server event time, not Redis millis versus process `Now()`.
 
-**Shorten the zombie window; name house absorption.** Five minutes of a World Cup match is a goal and a market that has not absorbed the unwind. Until reconnect or sweep, the position is still open; the unwind is late, and the rest of the market traded as if it were live. I would sweep on tick/goal cadence — seconds, or the same 10s already tolerated online — still server-side, **still at the breach-tick**. Honouring 31 when the live curve has moved is a virtual gap; I would book it to an explicit **platform PnL bucket**, not smuggle it through "manual close" plus XP and leaderboard. Keep `ReplayUsersAtFT` as a belt.
+**Shorten the zombie window; name house absorption.** Five minutes of a World Cup match is a goal and a market that has not absorbed the unwind. Until reconnect or sweep, the position is still open; the unwind is late, and the rest of the market traded as if it were live. I would sweep on tick/goal cadence, seconds, or the same 10s already tolerated online, still server-side, **still at the breach-tick**. Honouring 31 when the live curve has moved is a virtual gap; I would book it to an explicit **platform PnL bucket**, not smuggle it through "manual close" plus XP and leaderboard. Keep `ReplayUsersAtFT` as a belt.
 
-**Finish reconstruction the way `OpenedAt` taught.** The production bug was `OpenedAt < window_end`, which admitted mid-window opens; the fix is `OpenedAt <= window_start`. Small bug, big fairness consequence — and the same class of hole is still open. Reconstruct positions open at `window_start` and not closed before the tick under test; balance as-of `window_start`; used margin from that set. Drop `currentPrice` from the decision, or define it as the last tick on the tape. Reason codes (`washout_replay` / `washout_live` / `washout_sweep`); skip XP and "you closed" copy — part 1 already refuses to farm XP on retries. Persist a decision record so reconnect, sweeper, and FT all no-op if that tick already closed. Property-test live versus replay on the same tape until the washout lists match. **Say cross versus isolated out loud:** one equity over all footballers can wash a different `row.ID` than the instrument that ticked; isolated matches the lede ("that goal"); if we keep cross, I would say so, and I would not mark other legs at `currentPrice` while replaying a partial tape.
+**Finish reconstruction the way `OpenedAt` taught.** The production bug was `OpenedAt < window_end`, which admitted mid-window opens; the fix is `OpenedAt <= window_start`. Small bug, big fairness consequence, and the same class of hole is still open. Reconstruct positions open at `window_start` and not closed before the tick under test; balance as-of `window_start`; used margin from that set. Drop `currentPrice` from the decision, or define it as the last tick on the tape. Reason codes (`washout_replay` / `washout_live` / `washout_sweep`); skip XP and "you closed" copy. Part 1 already refuses to farm XP on retries. Persist a decision record so reconnect, sweeper, and FT all no-op if that tick already closed. Property-test live versus replay on the same tape until the washout lists match. **Say cross versus isolated out loud:** one equity over all footballers can wash a different `row.ID` than the instrument that ticked; isolated matches the lede ("that goal"); if we keep cross, I would say so, and I would not mark other legs at `currentPrice` while replaying a partial tape.
 
-The pattern across all four: **the fairness slogan is only as good as the clock and the tape that feed the pure function.** Pure `cascadeWashouts`, the shell versus the executor, deterministic ID as an idea, per-user not per-tab hooks, `BreachTime` on the step, `ReplayUsersAtFT`, and admitting `OpenedAt` earned their place — including the ~1s reconnect. I would keep liquidating at the **breach-tick**. I would make that movie the same for the person watching the goal and the person whose phone was off.
+The pattern across all four: **the fairness slogan is only as good as the clock and the tape that feed the pure function.** Pure `cascadeWashouts`, the shell versus the executor, deterministic ID as an idea, per-user not per-tab hooks, `BreachTime` on the step, `ReplayUsersAtFT`, and admitting `OpenedAt` earned their place, including the ~1s reconnect. I would keep liquidating at the **breach-tick**. I would make that movie the same for the person watching the goal and the person whose phone was off.
 
 ## What I would do differently for a fintech
 
-This section assumes a washout is a legal fill. FTL's engine is for **in-game**, **virtual** leverage; a senior architect reading the same shape pointed at real money will mark five places it would fail a cash risk bar. Those marks are correct. The trade-offs were reasonable for the virtual market. This is the cash-venue design.
+Same engine, except a washout is a legal fill. I'd keep closing at the moment they went under. I'd change five things.
 
 ### 1. Every mark, server-side; WebSocket is not a risk clock
 
@@ -153,7 +155,7 @@ For FTL, risk is scheduled off connection lifecycle: `last_seen` on 1→0, `Repl
 
 For cash, offline is not a state the risk engine is allowed to care about. Mark-to-market and liquidation run **server-side, on every mark**, whether or not any socket exists. A 10s skip after a 30% move is an intra-window hole. A 5-minute sweeper is a batch job. Using WebSocket presence as the risk clock inherits hub partitions, multi-device flaps, and clock skew as missed liquidations.
 
-What I would do: a dedicated worker consumes the mark stream at **exchange time**, not `time.Now()`. Every account with a position in a touched instrument is evaluated on that mark — connected or not. Liquidation is attempted immediately. Circuit breakers sit in front of that loop. Reconnect is a **view** of already-closed positions, never the moment risk comes off. Tests may replay a recorded log through `cascadeWashouts`. Production does not reconstruct a window from a socket hook.
+What I would do: a dedicated worker consumes the mark stream at **exchange time**, not `time.Now()`. Every account with a position in a touched instrument is evaluated on that mark, connected or not. Liquidation is attempted immediately. Circuit breakers sit in front of that loop. Reconnect is a **view** of already-closed positions, never the moment risk comes off. Tests may replay a recorded log through `cascadeWashouts`. Production does not reconstruct a window from a socket hook.
 
 ### 2. Live executable price + explicit gap policy
 
@@ -167,7 +169,7 @@ What I would do: a distinct liquidation order type on the **live** venue. The us
 
 For FTL, the core is `balance float64`, `pnl == pnl`, `level > 50%`. That is enough for virtual shares with the same boundary rounding the series already uses.
 
-For cash, margin level is a control loop that takes customer money. Doubles and a `>` around 50% are how two replicas disagree on whether to close. There is no haircut, no initial-versus-maintenance schedule — only a single 50% line on raw unrealized PnL.
+For cash, margin level is a control loop that takes customer money. Doubles and a `>` around 50% are how two replicas disagree on whether to close. There is no haircut, no initial-versus-maintenance schedule. Only a single 50% line on raw unrealized PnL.
 
 What I would do: `int64` minor units or `numeric` for cash, PnL, and posted margin. Equity rounds **down**, used margin **up**. Maintenance is data, not a magic 50% in the loop. Haircuts as data. Never `float ==`.
 
@@ -183,13 +185,13 @@ What I would do: write variation to the ledger on each mark, at the same durabil
 
 For FTL, correctness rests on reconstructing `(balance, positions, prices)` for a past window. Prices are write-behind `price_ticks`. `last_seen` is a Redis key. The inputs to `cascadeWashouts` are not claimed persisted. One equity over all footballers; worst-PnL cascade to 50%. Reconnect replay is a rare and useful pattern for that virtual book.
 
-For cash, "we re-ran the pure function later from Redis plus a flusher table" is not an answer to a customer dispute. Dual path — live throttled versus tick-replay versus sweeper — is two legal outcomes for the same market. Retail cash CFDs are typically **isolated** per position; cross / portfolio is a different product with a published close-out sequence. I would not generalize reconnect replay to any leveraged cash product.
+For cash, "we re-ran the pure function later from Redis plus a flusher table" is not an answer to a customer dispute. Dual path (live throttled versus tick-replay versus sweeper) is two legal outcomes for the same market. Retail cash CFDs are typically **isolated** per position; cross / portfolio is a different product with a published close-out sequence. I would not generalize reconnect replay to any leveraged cash product.
 
 What I would do: the mark is a sequenced event, not a flusher cache. Each evaluation writes account, seq, marks, integer equity, decision, and fill ids, committed with the money. Redis is not the system of record for `last_seen` or for risk. Default **isolated** per instrument at the live mark. Cross / portfolio is a published algorithm with negative-balance protection, sitting in the same ledger transaction as the fills.
 
 ### The two designs, side by side
 
-| Decision | FTL (virtual, match-day) | Cash venue / broker |
+| Decision | This game | If it were real money |
 |---|---|---|
 | When it runs | Reconnect replay (`0→1`), else 5-minute sweeper; live holders with 10s `SET NX` | Every mark, server-side, no WS dependency |
 | Price | Historical breach-tick (`price_ticks`) | Live executable; slippage explicit |
@@ -201,12 +203,12 @@ What I would do: the mark is a sequenced event, not a flusher cache. Each evalua
 
 This is a fairness engine for a virtual match-day market where phones lock and goals gap footballers. The same shape, with a server-side mark consumer, live executable liquidation, integer money, variation posted on each mark, and durable decision records, is what I would take into a cash venue.
 
-I'm open to backend/Go roles in fintech. Risk engines are where correctness matters most and is verified least — I'd love to work on yours. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+I'm open to backend/Go roles in fintech. Risk engines are where correctness matters most and is verified least. I'd love to work on yours. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
 
 ## Resources
 
-- Series: [Part 1 — atomic trades](/writing/atomic-trades-redis-lua/) · [Part 2 — WebSocket fan-out](/writing/websocket-fanout-50k-users/) · [Part 3 — write-behind](/writing/crash-safe-write-behind/)
+- Series: [Part 1: atomic trades](/writing/atomic-trades-redis-lua/) · [Part 2: WebSocket fan-out](/writing/websocket-fanout-50k-users/) · [Part 3: write-behind](/writing/crash-safe-write-behind/)
 - Studio: [xpar.in](https://xpar.in)
 - Code: a public `marginlite` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
 
-*That closes the series. All four systems — the Lua AMM, the fan-out layer, the write-behind flusher, and this engine — ran live on FTL during the 2026 World Cup. The platform is offline now.*
+*That closes the series. All four systems (the Lua AMM, the fan-out layer, the write-behind flusher, and this engine) ran live on FTL during the 2026 World Cup. The platform is offline now.*

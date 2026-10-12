@@ -6,13 +6,19 @@ interface Props {
   datetime: string;
   dateLabel: string;
   tags?: string[];
+  series?: string;
   image?: { src: string; alt: string };
 }
 
-const { href, title, description, datetime, dateLabel, tags = [], image } = Astro.props;
+const { href, title, description, datetime, dateLabel, tags = [], series, image } = Astro.props;
 ---
 
-<li>
+<li
+  data-filter-item
+  data-list="posts"
+  data-tags={tags.join("|")}
+  data-series={series ?? ""}
+>
   <a
     href={href}
     class="group flex flex-col sm:flex-row sm:items-start gap-4 py-6 no-underline hover:bg-cream-100/50 px-2 -mx-2 rounded-lg transition-colors"

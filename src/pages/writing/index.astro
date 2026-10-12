@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostRow from "@/components/PostRow.astro";
-import { writingCardImage } from "@/lib/cms/writing";
+import { groupBySeries, writingCardImage } from "@/lib/cms/writing";
 
 const posts = (await getCollection("writing", (p) => !p.data.draft)).sort(
   (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
@@ -11,6 +11,10 @@ const linkedinPosts = (await getCollection("linkedinPosts")).filter((p) =>
   /^https:\/\/(www\.)?linkedin\.com\//.test(p.data.url)
 );
 const articles = await getCollection("articles");
+const seriesGroups = groupBySeries(posts);
+const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort((a, b) =>
+  a.localeCompare(b)
+);
 
 const dateFmt = new Intl.DateTimeFormat("en", {
   year: "numeric",
@@ -33,9 +37,80 @@ const dateFmt = new Intl.DateTimeFormat("en", {
     </p>
   </section>
 
+  {
+    seriesGroups.length > 0 && (
+      <section class="wrap py-10 border-t border-ink-300/20">
+        <h2 class="font-display text-3xl mb-2">Series</h2>
+        <p class="text-ink-500 mb-8 max-w-2xl">
+          Start here if you want the long read in order.
+        </p>
+        {seriesGroups.map((group) => (
+          <div data-series-group class="mb-10 last:mb-0">
+            <p class="eyebrow mb-2">{group.id}</p>
+            <h3 class="font-display text-2xl text-ink-900">{group.title}</h3>
+            {group.blurb && (
+              <p class="mt-2 max-w-2xl text-ink-700">{group.blurb}</p>
+            )}
+            <ol class="mt-6 divide-y divide-ink-300/20 border-y border-ink-300/20">
+              {group.posts.map((p, i) => (
+                <li
+                  data-filter-item
+                  data-list="series"
+                  data-tags={p.data.tags.join("|")}
+                  data-series={p.data.series ?? ""}
+                >
+                  <a
+                    href={`/writing/${p.id}/`}
+                    class="group flex gap-4 sm:gap-6 py-5 no-underline px-2 -mx-2 rounded-lg hover:bg-cream-100/50 transition-colors"
+                  >
+                    <span class="font-display text-2xl text-terracotta-600 w-10 shrink-0 tabular-nums">
+                      {String(p.data.seriesOrder ?? i + 1).padStart(2, "0")}
+                    </span>
+                    <span class="min-w-0">
+                      <span class="font-display text-xl text-ink-900 group-hover:text-terracotta-600 transition-colors">
+                        {p.data.title}
+                      </span>
+                      <span class="block text-ink-500 mt-1">{p.data.description}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </section>
+    )
+  }
+
   <section class="wrap py-10">
     <h2 class="font-display text-3xl mb-6">Posts</h2>
-    <ul class="divide-y divide-ink-300/20 border-y border-ink-300/20">
+    {
+      tags.length > 0 && (
+        <div
+          class="flex flex-wrap gap-2 mb-6"
+          role="group"
+          aria-label="Filter posts by tag"
+        >
+          <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">
+            All
+          </button>
+          {tags.map((t) => (
+            <button
+              type="button"
+              class="filter-chip"
+              data-filter={t}
+              aria-pressed="false"
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )
+    }
+    <p id="filter-empty" class="text-ink-500 mb-4" hidden>
+      No posts with that tag.
+    </p>
+    <ul id="post-list" class="divide-y divide-ink-300/20 border-y border-ink-300/20">
       {
         posts.map((p) => (
           <PostRow
@@ -45,6 +120,7 @@ const dateFmt = new Intl.DateTimeFormat("en", {
             datetime={p.data.publishedAt.toISOString()}
             dateLabel={dateFmt.format(p.data.publishedAt)}
             tags={p.data.tags}
+            series={p.data.series}
             image={writingCardImage(p.data)}
           />
         ))
@@ -104,3 +180,42 @@ const dateFmt = new Intl.DateTimeFormat("en", {
     )
   }
 </BaseLayout>
+
+<script>
+  function applyFilter(value: string) {
+    const chips = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
+    const rows = document.querySelectorAll<HTMLElement>("[data-filter-item]");
+    chips.forEach((c) =>
+      c.setAttribute("aria-pressed", String(c.dataset.filter === value))
+    );
+
+    let listVisible = 0;
+    rows.forEach((row) => {
+      const tags = (row.dataset.tags ?? "").split("|").filter(Boolean);
+      const series = row.dataset.series ?? "";
+      const show = value === "all" || tags.includes(value) || series === value;
+      row.hidden = !show;
+      if (show && row.dataset.list === "posts") listVisible += 1;
+    });
+
+    const empty = document.getElementById("filter-empty");
+    if (empty) empty.hidden = listVisible > 0;
+
+    document.querySelectorAll<HTMLElement>("[data-series-group]").forEach((group) => {
+      const any = group.querySelectorAll("[data-filter-item]:not([hidden])").length > 0;
+      group.hidden = !any;
+    });
+
+    const url = new URL(location.href);
+    if (value === "all") url.searchParams.delete("tag");
+    else url.searchParams.set("tag", value);
+    history.replaceState({}, "", url);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((chip) => {
+    chip.addEventListener("click", () => applyFilter(chip.dataset.filter || "all"));
+  });
+
+  const start = new URLSearchParams(location.search).get("tag") || "all";
+  applyFilter(start);
+</script>
