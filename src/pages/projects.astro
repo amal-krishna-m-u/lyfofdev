@@ -10,7 +10,7 @@ const projects = (await getCollection("projects")).sort(
 
 <BaseLayout
   title="Projects"
-  description="Shipped client work. Public library repos are still in preparation."
+  description="Client systems that ran in production: FTL, a live football trading game, and VistaHolidays, a multi-tenant flight booking platform."
 >
   <section class="wrap pt-20 pb-10">
     <p class="eyebrow mb-6">Projects</p>
@@ -20,7 +20,10 @@ const projects = (await getCollection("projects")).sort(
     <p class="mt-6 max-w-2xl text-lg text-ink-700">
       These are client systems that ran in production. Source stays with the
       client. The public technical write-ups for FTL are on
-      <a href="/writing">Writing</a>; extracted library repos are not published yet.
+      <a href="/writing/">Writing</a>; two of its
+      components, <a href="https://github.com/amal-krishna-m-u/redismm">redismm</a> and
+      <a href="https://github.com/amal-krishna-m-u/ws-fanout">ws-fanout</a>,
+      have public skeletons.
     </p>
   </section>
 

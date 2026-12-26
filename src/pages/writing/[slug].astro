@@ -2,9 +2,11 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import MediaBlock from "@/components/MediaBlock.astro";
+import { SITE } from "@/consts";
+import { absolute, breadcrumbs, personRef, websiteRef } from "@/lib/seo";
 import RichText from "@/components/RichText.astro";
 import { mediaByPlacement } from "@/lib/cms/media";
-import { formatReadTime, readingMinutes, writingMedia } from "@/lib/cms/writing";
+import { formatReadTime, readingMinutes, writingCardImage, writingMedia } from "@/lib/cms/writing";
 
 export async function getStaticPaths() {
   const posts = await getCollection("writing", (p) => !p.data.draft);
@@ -26,6 +28,31 @@ const gallery = mediaByPlacement(media, "gallery");
 const isRichText = post.data.body?.kind === "richtext";
 const Content = isRichText ? undefined : (await render(post)).Content;
 
+const path = `/writing/${post.id}/`;
+const card = writingCardImage(post.data);
+const schema = [
+  {
+    "@type": "BlogPosting",
+    "@id": `${absolute(path)}#article`,
+    headline: post.data.title,
+    description: post.data.description,
+    url: absolute(path),
+    mainEntityOfPage: absolute(path),
+    image: absolute(card?.src ?? "/og.png"),
+    datePublished: post.data.publishedAt.toISOString(),
+    dateModified: (post.data.updatedAt ?? post.data.publishedAt).toISOString(),
+    keywords: post.data.tags,
+    inLanguage: "en",
+    author: personRef,
+    isPartOf: websiteRef,
+  },
+  breadcrumbs([
+    { name: SITE.author, path: "/" },
+    { name: "Writing", path: "/writing/" },
+    { name: post.data.title, path },
+  ]),
+];
+
 const minutes = readingMinutes(post.body ?? "");
 const dateFmt = new Intl.DateTimeFormat("en", {
   year: "numeric",
@@ -34,9 +61,17 @@ const dateFmt = new Intl.DateTimeFormat("en", {
 });
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={card?.src}
+  ogImageAlt={card?.alt}
+  article={post.data}
+  markdown={isRichText ? undefined : `/writing/${post.id}.md`}
+  schema={schema}
+>
   <article class="wrap-narrow pt-16 pb-24">
-    <a href="/writing" class="text-sm text-ink-500 no-underline hover:text-terracotta-600"
+    <a href="/writing/" class="text-sm text-ink-500 no-underline hover:text-terracotta-600"
       >&larr; Back to writing</a
     >
 

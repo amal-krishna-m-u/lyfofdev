@@ -2,6 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CompanyMark from "@/components/CompanyMark.astro";
 import { SITE } from "@/consts";
+import { personRef, websiteRef } from "@/lib/seo";
 
 const skillGroups = [
   {
@@ -21,7 +22,8 @@ const skillGroups = [
 
 <BaseLayout
   title="About"
-  description={`About ${SITE.author} — background, skills, and what I'm up to.`}
+  description="Background, skills and education of Amal Krishna M U, a software engineer in Bengaluru who has worked at EY and now builds independently."
+  schema={[{ "@type": "ProfilePage", mainEntity: personRef, isPartOf: websiteRef }]}
 >
   <section class="wrap pt-20 pb-10">
     <p class="eyebrow mb-6">About</p>
@@ -58,8 +60,10 @@ const skillGroups = [
           trading platform that handled 50K concurrent users during the FIFA
           World Cup 2026. The production code is proprietary. The public
           write-ups of its four subsystems are on
-          <a href="/writing">Writing</a>; extracted library repos are still in
-          preparation.
+          <a href="/writing/">Writing</a>; two of them,
+          <a href="https://github.com/amal-krishna-m-u/redismm">redismm</a> and
+          <a href="https://github.com/amal-krishna-m-u/ws-fanout">ws-fanout</a>,
+          also have public skeletons.
         </p>
       </div>
 

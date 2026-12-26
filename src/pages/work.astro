@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CompanyMark from "@/components/CompanyMark.astro";
 import Markdown from "@/components/Markdown.astro";
-import { SITE } from "@/consts";
 
 const experience = (await getCollection("roles")).sort(
   (a, b) => a.data.order - b.data.order
@@ -17,7 +16,7 @@ const earlier = experience.filter(
 
 <BaseLayout
   title="Work"
-  description={`2.2 years in production — EY and xpar — by ${SITE.author}.`}
+  description="Roles and responsibilities of Amal Krishna M U: AI pipelines and backend services at EY, then independent full-stack and cloud work through xpar."
 >
   <section class="wrap pt-20 pb-10">
     <p class="eyebrow mb-6">Work</p>
@@ -77,7 +76,7 @@ const earlier = experience.filter(
             <Markdown content={current.data.summary} class="prose-p:text-base prose-p:text-ink-700" />
           </div>
           <div class="mt-5 flex flex-wrap items-center gap-3">
-            <a href="/projects" class="text-sm font-medium text-terracotta-600 no-underline hover:underline">
+            <a href="/projects/" class="text-sm font-medium text-terracotta-600 no-underline hover:underline">
               See my projects &rarr;
             </a>
             {current.data.stack.length > 0 && (
@@ -173,15 +172,15 @@ const earlier = experience.filter(
   <section class="wrap py-10 border-t border-ink-300/20">
     <p class="eyebrow mb-6">More</p>
     <div class="grid gap-3 sm:grid-cols-2">
-      <a href="/writing" class="bento-cell-link">
+      <a href="/writing/" class="bento-cell-link">
         <p class="text-xs uppercase tracking-wider text-ink-500">Writing</p>
         <h3 class="font-display text-xl text-ink-900 mt-2">FTL engineering series</h3>
         <p class="text-sm text-ink-500 mt-2">
-          Four production write-ups. The public repos are still in preparation.
+          Four production write-ups, two with public code.
         </p>
         <p class="text-sm text-terracotta-600 mt-4">Read the posts &rarr;</p>
       </a>
-      <a href="/projects" class="bento-cell-link">
+      <a href="/projects/" class="bento-cell-link">
         <p class="text-xs uppercase tracking-wider text-ink-500">Projects</p>
         <h3 class="font-display text-xl text-ink-900 mt-2">Shipped client work</h3>
         <p class="text-sm text-ink-500 mt-2">

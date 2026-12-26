@@ -6,6 +6,8 @@ import MediaBlock from "@/components/MediaBlock.astro";
 import Markdown from "@/components/Markdown.astro";
 import { mediaByPlacement } from "@/lib/cms/media";
 import { markdownToPlainText } from "@/lib/cms/markdown";
+import { SITE } from "@/consts";
+import { absolute, breadcrumbs, personRef } from "@/lib/seo";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects");
@@ -24,11 +26,35 @@ const data = project.data;
 const hero = mediaByPlacement(data.media, "hero");
 const afterIntro = mediaByPlacement(data.media, "after-intro");
 const gallery = mediaByPlacement(data.media, "gallery");
+const path = `/projects/${project.id}/`;
+const description = markdownToPlainText(data.summary);
+const schema = [
+  {
+    "@type": "CreativeWork",
+    name: data.name,
+    description,
+    url: absolute(path),
+    ...(data.cardImage?.src && { image: absolute(data.cardImage.src) }),
+    keywords: data.tags,
+    creator: personRef,
+  },
+  breadcrumbs([
+    { name: SITE.author, path: "/" },
+    { name: "Projects", path: "/projects/" },
+    { name: data.name, path },
+  ]),
+];
 ---
 
-<BaseLayout title={data.name} description={markdownToPlainText(data.summary)}>
+<BaseLayout
+  title={data.name}
+  description={description}
+  ogImage={data.cardImage?.src}
+  ogImageAlt={data.cardImage?.alt}
+  schema={schema}
+>
   <article class="wrap pt-16 pb-24">
-    <a href="/projects" class="text-sm text-ink-500 no-underline hover:text-terracotta-600"
+    <a href="/projects/" class="text-sm text-ink-500 no-underline hover:text-terracotta-600"
       >&larr; All projects</a
     >
 

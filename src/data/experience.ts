@@ -22,7 +22,7 @@ export const experience: Role[] = [
       "Engineered FTL (Football Trading League) end-to-end — atomic AMM in Redis Lua, WebSocket fan-out for 50K users, crash-safe write-behind layer, and offline-replay margin engine — on a $200/month Azure budget. Live during the FIFA World Cup 2026.",
       "Built VistaHolidays, a multi-tenant flight booking platform using React, Node.js (Azure Function Apps), and Azure SQL with tenant isolation and GitHub Actions CI/CD.",
       "Developed custom MCP (Model Context Protocol) servers to accelerate local development workflows.",
-      "Wrote the four FTL subsystems (atomic AMM, WebSocket fan-out, write-behind, margin replay) as public engineering posts. The production codebase is proprietary; public skeletons of those components are in preparation.",
+      "Wrote the four FTL subsystems (atomic AMM, WebSocket fan-out, write-behind, margin replay) as public engineering posts. The production codebase is proprietary; public skeletons of two components, redismm and ws-fanout, are on GitHub.",
     ],
     url: "https://xpar.in",
     logo: "/images/logos/xpar.svg",

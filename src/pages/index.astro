@@ -1,11 +1,14 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import MarketplaceCard from "@/components/MarketplaceCard.astro";
 import PostRow from "@/components/PostRow.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
 import { SITE } from "@/consts";
 import { readingMinutes, writingCardImage } from "@/lib/cms/writing";
 import { getTopRepos } from "@/lib/github";
 import { getLeetcodeStats } from "@/lib/leetcode";
+import { personRef, websiteRef } from "@/lib/seo";
 
 const posts = (await getCollection("writing", (p) => !p.data.draft))
   .sort(
@@ -14,7 +17,48 @@ const posts = (await getCollection("writing", (p) => !p.data.draft))
   )
   .slice(0, 3);
 
-const repos = (await getTopRepos(SITE.usernames.github, 3)) ?? [];
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+
+// Figures match the résumé. Update both together.
+const results: Record<string, string[]> = {
+  ftl: [
+    "300+ concurrent players during live matches",
+    "17,924 operations per second at peak",
+    "About 52% lower projected infrastructure cost",
+  ],
+  vistaholidays: [
+    "72 REST APIs, built solo",
+    "99.9%+ success across 48,654 requests",
+    "708 automated tests",
+  ],
+};
+
+const faqs = [
+  {
+    q: "What does Amal Krishna do?",
+    a: "Amal is a software engineer in Bengaluru, India, who builds backend services, AI pipelines and real-time systems, mainly in Go, Python and TypeScript on Azure.",
+  },
+  {
+    q: "Is Amal available for hire?",
+    a: `Yes. Amal is looking for full-time backend, AI infrastructure or distributed systems roles, can join immediately and is open to relocation. Email ${SITE.email}.`,
+  },
+  {
+    q: "Where has Amal worked?",
+    a: "At EY Global Delivery Services from July 2024 to February 2026, on document pipelines and retrieval-augmented generation. Since February 2026, independently through xpar, building client products.",
+  },
+  {
+    q: "What has Amal built?",
+    a: "FTL, a live football trading game that ran during the 2026 World Cup, and VistaHolidays, a multi-tenant flight booking platform. Four write-ups on this site explain how FTL works.",
+  },
+];
+
+// Repos the posts link to come first, then the most starred.
+const featured = ["redismm", "ws-fanout"];
+const allRepos = await getTopRepos(SITE.usernames.github, 100);
+const repos = [
+  ...allRepos.filter((r) => featured.includes(r.name)),
+  ...allRepos.filter((r) => !featured.includes(r.name)),
+].slice(0, 3);
 const leet = await getLeetcodeStats(SITE.usernames.leetcode);
 
 const dateFmt = new Intl.DateTimeFormat("en", {
@@ -24,7 +68,19 @@ const dateFmt = new Intl.DateTimeFormat("en", {
 });
 ---
 
-<BaseLayout>
+<BaseLayout
+  schema={[
+    { "@type": "ProfilePage", mainEntity: personRef, isPartOf: websiteRef },
+    {
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ]}
+>
   <!-- Hero -->
   <section class="wrap pt-12 sm:pt-28 pb-14 sm:pb-20">
     <div class="flex items-center gap-4 mb-6">
@@ -39,13 +95,13 @@ const dateFmt = new Intl.DateTimeFormat("en", {
       />
       <p class="eyebrow">{SITE.location} · Open to 2+ year SWE roles</p>
     </div>
-    <h1 class="font-display text-5xl sm:text-7xl leading-[1.02] text-ink-900">
-      Hi, I'm <span class="text-terracotta-600">Amal</span>.
+    <h1 class="max-w-5xl font-display text-4xl sm:text-6xl lg:text-7xl leading-[1.04] text-ink-900 text-balance">
+      I'm Amal Krishna. I build backends that hold up when everyone shows up at once.
     </h1>
     <p class="mt-8 max-w-2xl text-xl sm:text-2xl text-ink-700 leading-snug">
       Software engineer with
       <span class="text-ink-900 font-medium"> 2+ years in production</span>
-      — backends, AI pipelines, and real-time systems. I own the path from
+      across backends, AI pipelines and real-time systems. I own the path from
       design to a running service, then write up how it works.
     </p>
 
@@ -54,19 +110,36 @@ const dateFmt = new Intl.DateTimeFormat("en", {
         >Hire me</a
       >
       <a href={SITE.resume} download class="btn-ghost">Download résumé ↓</a>
-      <a href="/writing" class="btn-ghost">Read my writing</a>
-      <a href="/work" class="btn-ghost">See my work</a>
     </div>
   </section>
 
-  <!-- Writing first: the public technical work is the posts -->
+  <section class="wrap py-14 border-t border-ink-300/20">
+    <div class="flex items-end justify-between flex-wrap gap-4 mb-8">
+      <h2 class="font-display text-3xl sm:text-4xl">Shipped for clients.</h2>
+      <a href="/projects/" class="text-sm text-terracotta-600 no-underline hover:underline">All projects &rarr;</a>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {projects.slice(0, 2).map((p) => (
+        <ProjectCard
+          href={`/projects/${p.id}/`}
+          name={p.data.name}
+          tagline={p.data.tagline}
+          status={p.data.statusNote ?? p.data.status}
+          image={p.data.cardImage}
+          results={results[p.id]}
+        />
+      ))}
+    </div>
+  </section>
+
+
   <section class="wrap py-14 border-t border-ink-300/20">
     <div class="flex items-end justify-between flex-wrap gap-4 mb-8">
       <div>
         <p class="eyebrow mb-2">Writing</p>
         <h2 class="font-display text-3xl sm:text-4xl">Engineering notes from production.</h2>
       </div>
-      <a href="/writing" class="text-sm text-terracotta-600 no-underline hover:underline"
+      <a href="/writing/" class="text-sm text-terracotta-600 no-underline hover:underline"
         >All posts &rarr;</a
       >
     </div>
@@ -85,6 +158,10 @@ const dateFmt = new Intl.DateTimeFormat("en", {
         />
       ))}
     </ul>
+  </section>
+
+  <section class="wrap py-14 border-t border-ink-300/20">
+    <MarketplaceCard />
   </section>
 
   <!-- Elsewhere — GitHub + LeetCode together -->
@@ -137,6 +214,18 @@ const dateFmt = new Intl.DateTimeFormat("en", {
         )}
       </a>
     </div>
+  </section>
+
+  <section class="wrap py-14 border-t border-ink-300/20">
+    <h2 class="font-display text-3xl sm:text-4xl mb-8">Quick answers.</h2>
+    <dl class="grid gap-x-12 gap-y-8 sm:grid-cols-2">
+      {faqs.map((f) => (
+        <div>
+          <dt class="font-display text-xl text-ink-900">{f.q}</dt>
+          <dd class="mt-2 max-w-prose text-ink-700">{f.a}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 
   <!-- CTA -->

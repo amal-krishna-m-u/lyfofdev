@@ -8,9 +8,10 @@ interface Props {
   status?: string;
   image?: { src?: string; alt?: string };
   sourceNote?: string;
+  results?: string[];
 }
 
-const { href, name, tagline, status, image, sourceNote } = Astro.props;
+const { href, name, tagline, status, image, sourceNote, results = [] } = Astro.props;
 ---
 
 <a href={href} class="bento-cell-link p-0 overflow-hidden group">
@@ -33,6 +34,13 @@ const { href, name, tagline, status, image, sourceNote } = Astro.props;
       {name}
     </h3>
     <p class="text-sm text-ink-500 mt-1">{tagline}</p>
+    {
+      results.length > 0 && (
+        <ul class="mt-4 space-y-1.5 border-t border-ink-300/20 pt-4 text-sm text-ink-700">
+          {results.map((r) => <li>{r}</li>)}
+        </ul>
+      )
+    }
     {
       sourceNote && (
         <p class="text-xs text-ink-500 mt-3 leading-relaxed">{sourceNote}</p>

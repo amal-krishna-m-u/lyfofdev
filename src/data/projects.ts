@@ -37,11 +37,11 @@ export const projects: Project[] = [
     cover: "/images/projects/ftl.jpg",
     coverAlt: "A soccer ball on a desk beside a live price tape",
     sourceNote:
-      "The production codebase is proprietary client work, so the exact source is not public. Public skeletons of the four subsystems are in preparation. The technical write-ups are on the Writing page.",
+      "The production codebase is proprietary client work, so the exact source is not public. Public skeletons of two subsystems, redismm and ws-fanout, are on GitHub. The technical write-ups are on the Writing page.",
     tags: ["Go", "Redis", "PostgreSQL", "WebSockets", "Azure"],
     details: [
       "The hard problems were in the trade path: keeping balances, positions, prices and the leaderboard consistent under concurrent trades, pushing prices to tens of thousands of clients cheaply, and persisting state without losing writes.",
-      "Those four subsystems are written up in the Writing section. Public repos for the extracted components are not up yet.",
+      "Those four subsystems are written up in the Writing section. Public skeletons of the trade engine (redismm) and the price fan-out (ws-fanout) are on GitHub.",
     ],
     media: [],
   },

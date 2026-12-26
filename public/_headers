@@ -10,3 +10,14 @@
 /Amalkrishna_M_U_Resume.pdf
   Cache-Control: public, max-age=300, must-revalidate
   Content-Disposition: attachment; filename="Amalkrishna_M_U_Resume.pdf"
+
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
