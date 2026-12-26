@@ -1,9 +1,9 @@
 export const SITE = {
   title: "Amal Krishna M U",
   headline: "Amal Krishna M U | Software engineer: Go, Python, AI and distributed systems",
-  tagline: "Software engineer · 2+ years · Python, AI, distributed systems.",
+  tagline: "Software engineer · 2.5+ years · Python, AI, distributed systems.",
   description:
-    "Amal Krishna M U is a software engineer in Bengaluru, India, with 2+ years building backends, AI pipelines and real-time systems in Go, Python and TypeScript.",
+    "Amal Krishna M U is a software engineer in Bengaluru, India, with 2.5+ years building backends, AI pipelines and real-time systems in Go, Python and TypeScript.",
   url: "https://lyfofdev.com",
   author: "Amal Krishna M U",
   email: "amalkrishnam3@gmail.com",
