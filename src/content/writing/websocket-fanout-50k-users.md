@@ -10,7 +10,7 @@ coverAlt: "A stadium of phone screens lighting at once as a price tick fans out"
 crossposted: []
 ---
 
-> Part 2 of a 4-part series on engineering FTL, a live football trading platform. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`ws-fanout`) is in preparation.
+> Part 2 of a 4-part series on engineering FTL, a live football trading platform. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component, [`ws-fanout`](https://github.com/amal-krishna-m-u/ws-fanout), is on GitHub.
 
 Picture a stadium of phones, all waiting for the same price to twitch. A goal goes in. Fifty thousand screens should light up together. That is FTL's ticker: a **virtual** match-day feed. In-game coins, a $200 Azure credit, prices that are allowed to drop.
 
@@ -192,12 +192,12 @@ What I would do: treat scale-in as drain + resume, then add or remove projectors
 
 This is a high-performance stadium ticker for a virtual market where 50K phones and a $200 credit *are* the product. The same shape, with two buses, a sequenced recoverable stream, a matcher clock, stateless projectors on a replayable log, and entitled resume, is what I would take into a cash venue.
 
-I'm open to backend/Go roles in fintech. If your product has a real-time firehose and a budget, I'd love to talk. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+I'm open to backend/Go roles in fintech. If your product has a real-time firehose and a budget, I'd love to talk. [LinkedIn](https://www.linkedin.com/in/amalkrishna-mu)
 
 ## Resources
 
 - Series: [Part 1: atomic trades](/writing/atomic-trades-redis-lua/) · [Part 3: write-behind](/writing/crash-safe-write-behind/) · [Part 4: margin engine](/writing/margin-engine-offline-replay/)
 - Studio: [xpar.in](https://xpar.in)
-- Code: a public `ws-fanout` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
+- Code: [`ws-fanout`](https://github.com/amal-krishna-m-u/ws-fanout), a public skeleton of this fan-out layer (tests, benchmarks, Redis backplane, load demo). Part 1's [`redismm`](https://github.com/amal-krishna-m-u/redismm) is the trade engine that feeds it. The production FTL source is proprietary, so it is not linked here.
 
 *Next: the write-behind flusher. How Redis trades stay fast while Postgres stays truthful, and the 4,364 ticks we dropped learning it.*

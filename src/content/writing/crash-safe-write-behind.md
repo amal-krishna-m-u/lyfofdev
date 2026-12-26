@@ -178,7 +178,7 @@ The journal *is* the hot path: wallet, position, and trade capture commit togeth
 
 A match-day spike *is* the product. The same seam, with a yes that waits for the book, a list of events, one commit log, and one posting per fill, is what I'd build if the coins were real.
 
-I'm open to backend/Go roles in fintech. State reconciliation between a hot store and a durable one is my favorite kind of problem. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+I'm open to backend/Go roles in fintech. State reconciliation between a hot store and a durable one is my favorite kind of problem. [LinkedIn](https://www.linkedin.com/in/amalkrishna-mu)
 
 ## Resources
 

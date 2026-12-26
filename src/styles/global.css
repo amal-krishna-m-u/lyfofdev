@@ -48,6 +48,16 @@
   body {
     @apply bg-cream-50 text-ink-700 font-sans antialiased;
     overflow-x: hidden;
+  }
+
+  /* Gradient wash on a fixed layer: background-attachment: fixed forces a
+     full repaint on every scroll frame, especially on mobile. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-image:
       radial-gradient(
         1200px 600px at 10% -10%,
@@ -59,7 +69,6 @@
         rgb(var(--sage-500) / 0.1),
         transparent 60%
       );
-    background-attachment: fixed;
   }
 
   h1, h2, h3, h4 {
@@ -165,7 +174,7 @@
   }
 
   .bento-cell {
-    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60 p-4 sm:p-5 backdrop-blur-sm transition-colors flex flex-col;
+    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60 p-4 sm:p-5 transition-colors flex flex-col;
   }
 
   .bento-cell-link {
@@ -189,7 +198,7 @@
   }
 
   .card {
-    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60 p-6 backdrop-blur-sm transition-colors hover:border-terracotta-500/40;
+    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60 p-6 transition-colors hover:border-terracotta-500/40;
   }
 
   .tag {
@@ -214,7 +223,7 @@
   }
 
   .filter-bar {
-    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60 backdrop-blur-sm;
+    @apply rounded-2xl border border-ink-300/30 bg-cream-50/60;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -363,7 +372,6 @@
     border-radius: 9999px;
     border: 1px solid rgb(var(--ink-300) / 0.4);
     background: rgb(var(--cream-100) / 0.55);
-    backdrop-filter: blur(10px);
     flex: 0 0 auto;
   }
 
@@ -605,6 +613,11 @@
     .filter-drawer,
     .filter-chevron {
       transition: none;
+    }
+
+    .portrait-live img,
+    .animate-pulse {
+      animation: none;
     }
   }
 

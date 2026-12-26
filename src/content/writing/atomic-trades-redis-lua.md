@@ -10,7 +10,7 @@ coverAlt: "A football match on a screen while a trade key lights on the keyboard
 crossposted: []
 ---
 
-> This post is part 1 of a 4-part series on engineering FTL, a live football trading platform where players trade virtual shares of World Cup 2026 footballers with prices driven by real match data. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component (`redismm`) is in preparation.
+> This post is part 1 of a 4-part series on engineering FTL, a live football trading platform where players trade virtual shares of World Cup 2026 footballers with prices driven by real match data. Published with the client's permission. The production codebase is proprietary. A public skeleton of this component, [`redismm`](https://github.com/amal-krishna-m-u/redismm), is on GitHub.
 
 Picture a packed stand and fifty thousand phones. A goal goes in, everyone taps Buy on the same footballer, and the price has to move for all of them without two people spending the same coins. That is FTL: a **virtual** match-day market. In-game currency, footballer shares, a live crowd hitting one instrument.
 
@@ -207,12 +207,12 @@ We already have a Postgres unique index on `(client_request_id, created_at)` for
 
 A match-day spike *is* the product here. The same shape, with a ledger that says yes only after it has written, integer coins, a smaller atomic unit, a shard plan, and a durable "you already tapped Buy," is what I'd build if the coins were real.
 
-I'm open to backend/Go roles in fintech. If your team wrestles with atomic trading paths, I'd love to talk. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+I'm open to backend/Go roles in fintech. If your team wrestles with atomic trading paths, I'd love to talk. [LinkedIn](https://www.linkedin.com/in/amalkrishna-mu)
 
 ## Resources
 
 - Series: [Part 2: WebSocket fan-out](/writing/websocket-fanout-50k-users/) · [Part 3: write-behind](/writing/crash-safe-write-behind/) · [Part 4: margin engine](/writing/margin-engine-offline-replay/)
 - Studio: [xpar.in](https://xpar.in)
-- Code: a public `redismm` repo is in preparation. The production FTL source is proprietary, so it is not linked here.
+- Code: [`redismm`](https://github.com/amal-krishna-m-u/redismm), a public skeleton of this engine (tests, benchmarks, Docker Compose demo). The production FTL source is proprietary, so it is not linked here.
 
 *Next in the series: streaming those price updates to 50K WebSocket clients over a 95-byte wire budget, on a $200/month infra budget.*

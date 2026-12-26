@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "lyfofdev-com",
-  "account_id": "8e183cdcfbedb9c061b822ff7f8b3a88",
+  "name": "lyfofdev",
+  "account_id": "a345c70856db3535b621f0f3f4767304",
   "compatibility_date": "2026-10-10",
   "workers_dev": false,
   "preview_urls": false,

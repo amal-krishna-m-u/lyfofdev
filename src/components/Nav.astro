@@ -1,4 +1,6 @@
 ---
+import { SITE } from "@/consts";
+
 const { pathname } = Astro.url;
 
 const links = [
@@ -21,7 +23,7 @@ const linkClass = (href: string) =>
   ].join(" ");
 ---
 
-<header class="sticky top-0 z-50 border-b border-ink-300/20 bg-cream-50/90 backdrop-blur">
+<header class="sticky top-0 z-50 border-b border-ink-300/20 bg-cream-50/95 md:bg-cream-50/85 md:backdrop-blur">
   <div class="wrap flex h-16 items-center justify-between">
     <a
       href="/"
@@ -46,6 +48,13 @@ const linkClass = (href: string) =>
     </nav>
 
     <div class="flex items-center gap-2">
+      <a
+        href={SITE.resume}
+        download
+        class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-ink-300/50 px-3 py-1.5 text-sm text-ink-900 no-underline hover:border-terracotta-500 hover:text-terracotta-600"
+      >
+        Résumé <span aria-hidden="true">↓</span>
+      </a>
       <button
         type="button"
         class="theme-toggle"
@@ -79,6 +88,9 @@ const linkClass = (href: string) =>
               </li>
             ))
           }
+          <li class="mt-1 border-t border-ink-300/20 pt-1">
+            <a href={SITE.resume} download class={linkClass("#resume")}>Download résumé ↓</a>
+          </li>
         </ul>
       </details>
     </div>

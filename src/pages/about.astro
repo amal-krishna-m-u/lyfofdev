@@ -67,8 +67,11 @@ const skillGroups = [
         <img
           src="/me.jpeg"
           alt="Amal Krishna"
+          width="288"
+          height="288"
           class="h-full w-full object-cover"
           loading="eager"
+          decoding="async"
         />
       </div>
     </div>
@@ -101,6 +104,7 @@ const skillGroups = [
       at xpar). If that matches the req,{" "}
       <a href={`mailto:${SITE.email}`}>let's talk</a>.
     </p>
+    <a href={SITE.resume} download class="btn-primary mt-6">Download résumé ↓</a>
   </section>
 
   <!-- Education -->

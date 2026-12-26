@@ -203,7 +203,7 @@ What I would do: the mark is a sequenced event, not a flusher cache. Each evalua
 
 This is a fairness engine for a virtual match-day market where phones lock and goals gap footballers. The same shape, with a server-side mark consumer, live executable liquidation, integer money, variation posted on each mark, and durable decision records, is what I would take into a cash venue.
 
-I'm open to backend/Go roles in fintech. Risk engines are where correctness matters most and is verified least. I'd love to work on yours. [LinkedIn](https://www.linkedin.com/in/amal-krishna-m-u)
+I'm open to backend/Go roles in fintech. Risk engines are where correctness matters most and is verified least. I'd love to work on yours. [LinkedIn](https://www.linkedin.com/in/amalkrishna-mu)
 
 ## Resources
 

@@ -7,10 +7,11 @@ export const SITE = {
   author: "Amal Krishna M U",
   email: "amalkrishnam3@gmail.com",
   location: "Bengaluru, India",
+  resume: "/Amalkrishna_M_U_Resume.pdf",
   socials: {
     github: "https://github.com/amal-krishna-m-u",
     leetcode: "https://leetcode.com/u/AmalKrishnaMU/",
-    linkedin: "https://www.linkedin.com/in/amal-krishna-m-u/",
+    linkedin: "https://www.linkedin.com/in/amalkrishna-mu/",
     twitter: "",
     rss: "/rss.xml",
   },
